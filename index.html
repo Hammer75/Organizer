@@ -1426,16 +1426,59 @@
             return false;
         }
 
-        // Następne wystąpienie po dacie fromStr
-        function nextOccurrence(repeat, anchorStr, fromStr) {
+        // Następne wystąpienie po dacie fromStr (z pominięciem wyjątków i po uwzględnieniu daty końca); null = brak
+        function nextOccurrence(repeat, anchorStr, fromStr, exceptions, until) {
             let o = parseYMD(fromStr);
             let d = new Date(o.y, o.m - 1, o.d);
             for (let i = 0; i < 800; i++) {
                 d.setDate(d.getDate() + 1);
                 const ds = getFormatDate(d.getFullYear(), d.getMonth(), d.getDate());
+                if (until && ds >= until) return null;
+                if (exceptions && exceptions.includes(ds)) continue;
                 if (occursOnRule(repeat, anchorStr, ds)) return ds;
             }
-            return fromStr;
+            return null;
+        }
+
+        // Pytanie o zakres usuwania cyklicznego wystąpienia: 'one' | 'future' (null = anuluj)
+        function askDeleteScope(dateStr, callback) {
+            const host = document.getElementById('app-container') || document.body;
+            const ov = document.createElement('div');
+            ov.style.cssText = 'position:absolute; inset:0; z-index:600; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.55); padding:20px; box-sizing:border-box;';
+            ov.innerHTML = `
+                <div style="background:#fdfaf3; border-radius:14px; padding:18px; max-width:360px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.6); font-family:'Kalam', cursive; color:#2c3e50;">
+                    <div style="font-size:20px; font-weight:700; margin-bottom:4px;">Usuń powtarzający się wpis</div>
+                    <div style="font-size:15px; color:#7f8c8d; margin-bottom:14px;">Wystąpienie z dnia ${formatPL(dateStr)}</div>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <button type="button" data-scope="one" class="add-btn" style="padding:10px; font-size:15px; background:#e67e22; border-color:#d35400;">Tylko to wystąpienie</button>
+                        <button type="button" data-scope="future" class="add-btn" style="padding:10px; font-size:15px; background:#e74c3c; border-color:#c0392b;">To i wszystkie przyszłe</button>
+                        <button type="button" data-scope="cancel" class="add-btn" style="padding:10px; font-size:15px; background:#7f8c8d; border-color:#7f8c8d;">Anuluj</button>
+                    </div>
+                </div>`;
+            ov.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const btn = ev.target.closest('button[data-scope]');
+                if (!btn && ev.target !== ov) return;
+                ov.remove();
+                if (btn && btn.dataset.scope !== 'cancel') callback(btn.dataset.scope);
+            });
+            host.appendChild(ov);
+        }
+
+        // Usuwanie zadania cyklicznego dla wystąpienia z dnia occDate
+        function applyTaskDelete(t, occDate, scope) {
+            const removeTask = () => { tasks = tasks.filter(x => x.id !== t.id); };
+            if (scope === 'future') {
+                if (occDate <= t.date) removeTask(); else t.until = occDate;
+            } else {
+                if (occDate === t.date) {
+                    const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until);
+                    if (nx) t.date = nx; else removeTask();
+                } else {
+                    t.exceptions = (t.exceptions || []).concat(occDate);
+                }
+            }
+            userStore.setItem('organizer_tasks_v71', JSON.stringify(tasks));
         }
 
         // Wszystko, co wypada w danym dniu: wydarzenia (także powtarzalne) i zadania z datą.
@@ -1448,7 +1491,8 @@
                 if (!Array.isArray(list)) return;
                 list.forEach((ev, idx) => {
                     const rep = ev.repeat || 'none';
-                    if (origin === dateStr || (rep !== 'none' && origin < dateStr && occursOnRule(rep, origin, dateStr))) {
+                    const skipped = (ev.exceptions && ev.exceptions.includes(dateStr)) || (ev.until && dateStr >= ev.until);
+                    if (!skipped && (origin === dateStr || (rep !== 'none' && origin < dateStr && occursOnRule(rep, origin, dateStr)))) {
                         items.push({ kind: 'event', ev, origin, idx, start: ev.start || '', repeat: rep });
                     }
                 });
@@ -1456,7 +1500,8 @@
             tasks.forEach(t => {
                 if (!t.date || dateStr < t.date) return;
                 const rep = t.repeat || 'none';
-                const hit = (rep === 'none') ? (t.date === dateStr) : occursOnRule(rep, t.anchor || t.date, dateStr);
+                const hit = (rep === 'none') ? (t.date === dateStr)
+                    : (occursOnRule(rep, t.anchor || t.date, dateStr) && !(t.exceptions && t.exceptions.includes(dateStr)) && !(t.until && dateStr >= t.until));
                 if (hit) items.push({ kind: 'task', task: t, start: t.time || '', repeat: rep });
             });
             items.sort((a, b) => {
@@ -1701,6 +1746,7 @@
                                         <input type="checkbox" class="todo-checkbox task-check" data-id="${t.id}" ${done ? 'checked' : ''} style="margin: 0;">
                                         <span style="${done ? 'text-decoration: line-through; color: #7f8c8d;' : ''}">${escHtml(t.text)}${repIcon}</span>
                                     </span>
+                                    <button class="delete-task-btn delete-btn" data-id="${t.id}" data-view="${sDate}" title="Usuń zadanie">&times;</button>
                                 </div>
                              </div>`;
                     }
@@ -2165,8 +2211,8 @@
                 if (t) {
                     if (e.target.checked && t.date && t.repeat && t.repeat !== 'none') {
                         // zadanie cykliczne: odhacz i przesuń na następny termin
-                        t.date = nextOccurrence(t.repeat, t.anchor || t.date, t.date);
-                        t.completed = false;
+                        const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until);
+                        if (nx) { t.date = nx; t.completed = false; } else { t.completed = true; }
                     } else {
                         t.completed = e.target.checked;
                     }
@@ -2178,6 +2224,12 @@
 
             if (e.target.classList.contains('delete-task-btn')) {
                 let taskId = Number(e.target.dataset.id);
+                let t = tasks.find(x => x.id === taskId);
+                if (t && t.date && t.repeat && t.repeat !== 'none') {
+                    let occDate = e.target.dataset.view || t.date;
+                    askDeleteScope(occDate, (scope) => { applyTaskDelete(t, occDate, scope); renderApp(); });
+                    return;
+                }
                 tasks = tasks.filter(x => x.id !== taskId);
                 userStore.setItem('organizer_tasks_v71', JSON.stringify(tasks));
                 renderApp();
@@ -2220,17 +2272,32 @@
                 let date = e.target.dataset.date;
                 let viewDate = e.target.dataset.view || date;
                 if (viewDate && viewDate < todayStr) return;
-                if (e.target.dataset.repeat && e.target.dataset.repeat !== 'none' && !confirm('To wydarzenie się powtarza. Usunąć wszystkie jego powtórzenia?')) return;
-                let index = e.target.dataset.index;
+                let index = Number(e.target.dataset.index);
                 let appts = appointments;
-                if (appts[date]) {
-                    appts[date].splice(index, 1);
-                    userStore.setItem('organizer_appointments_v71', JSON.stringify(appts));
-                    appointments = appts;
-                    renderApp();
+                if (!appts[date]) return;
+                let ev = appts[date][index];
+                if (!ev) return;
+                if (e.target.dataset.repeat && e.target.dataset.repeat !== 'none') {
+                    askDeleteScope(viewDate, (scope) => {
+                        if (scope === 'future') {
+                            if (viewDate <= date) appts[date].splice(index, 1);
+                            else ev.until = viewDate;
+                        } else {
+                            ev.exceptions = (ev.exceptions || []).concat(viewDate);
+                        }
+                        userStore.setItem('organizer_appointments_v71', JSON.stringify(appts));
+                        appointments = appts;
+                        renderApp();
+                    });
+                    return;
                 }
+                appts[date].splice(index, 1);
+                userStore.setItem('organizer_appointments_v71', JSON.stringify(appts));
+                appointments = appts;
+                renderApp();
             }
         });
+
 
         // ===== Telefon: ignoruj obrót ekranu =====
         function applyPhoneOrientation() {
