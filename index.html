@@ -889,7 +889,11 @@
                     let tel = phone.replace(/[\s\-]/g, '');
                     return `
                     <div class="contact-detail" data-id="${ct.id}" style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
-                        ${withBack ? `<button id="back-to-contacts" class="add-btn" style="align-self: flex-start; background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>` : ''}
+                        ${withBack ? `<div class="calendar-nav-bar" style="margin: 0;">
+                            <span class="hand-arrow" title="Poprzedni kontakt" id="prev-contact-detail">&#10094;&#10094;</span>
+                            <button id="back-to-contacts" class="add-btn" style="background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>
+                            <span class="hand-arrow" title="Następny kontakt" id="next-contact-detail">&#10095;&#10095;</span>
+                        </div>` : ''}
                         <div style="margin-top: ${withBack ? 15 : 5}px; text-align: center; background: rgba(255,255,255,0.4); border-radius: 12px; padding: 15px;">
                             <div style="font-family: 'Kalam', cursive; font-size: 28px; font-weight: bold; color: #d35400; line-height: 1.2; overflow-wrap: anywhere;">${fullName || 'Bez nazwy'}</div>
                             <div class="handwriting" style="font-size: 22px; color: #7f8c8d; margin-top: 8px;">${phone}</div>
@@ -1186,6 +1190,20 @@
                 currentNotesPage = newPage;
                 renderApp();
             }
+        }
+
+        // Przewracanie kontaktów w podglądzie: 1 kontakt (widok jednostronicowy) lub 2 (rozkładówka)
+        function changeContactDetail(dir) {
+            if (!selectedContactId || editingContactId !== null) return;
+            let sorted = getSortedContacts();
+            let idx = sorted.findIndex(x => x.id === selectedContactId);
+            if (idx < 0) return;
+            let step = isDesktop() ? 2 : 1;
+            let newIdx = Math.min(sorted.length - 1, Math.max(0, idx + dir * step));
+            if (newIdx === idx) return;
+            selectedContactId = sorted[newIdx].id;
+            renderApp();
+            document.querySelectorAll('#mob-contacts-list, #pc-contacts-list-left, #pc-contacts-list-right').forEach(el => { el.scrollTop = 0; });
         }
 
         function changeContactsPage(dir) {
@@ -1654,6 +1672,9 @@
                 } else if (activeTab === 'kontakty' && !selectedContactId) {
                     if (diffX < 0) changeContactsPage(1);
                     else changeContactsPage(-1);
+                } else if (activeTab === 'kontakty' && selectedContactId) {
+                    if (diffX < 0) changeContactDetail(1);
+                    else changeContactDetail(-1);
                 }
             }
         }, {passive: true});
@@ -1683,6 +1704,9 @@
                 } else if (activeTab === 'kontakty' && !selectedContactId) {
                     if (diffX < 0) changeContactsPage(1);
                     else changeContactsPage(-1);
+                } else if (activeTab === 'kontakty' && selectedContactId) {
+                    if (diffX < 0) changeContactDetail(1);
+                    else changeContactDetail(-1);
                 }
             }
         });
@@ -1849,6 +1873,9 @@
                 renderApp();
                 return;
             }
+
+            if (e.target.id === 'prev-contact-detail') { changeContactDetail(-1); return; }
+            if (e.target.id === 'next-contact-detail') { changeContactDetail(1); return; }
 
             let editBtn = e.target.closest('.contact-edit-btn');
             if (editBtn) {
