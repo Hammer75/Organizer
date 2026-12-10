@@ -931,7 +931,7 @@
                 const esc = (v) => v ? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : '';
 
                 // Widok kontaktu (podgląd). withBack – przycisk "Wróć" tylko na stronie głównej.
-                const buildView = (ct, withBack) => {
+                const buildView = (ct, navHtml) => {
                     let fname = esc(ct.firstName), lname = esc(ct.lastName), phone = esc(ct.phone), email = esc(ct.email);
                     let street = esc(ct.street), house = esc(ct.houseNumber), postal = esc(ct.postalCode), city = esc(ct.city), other = esc(ct.other);
                     let fullAddress = '';
@@ -950,12 +950,8 @@
                     let tel = phone.replace(/[\s\-]/g, '');
                     return `
                     <div class="contact-detail" data-id="${ct.id}" style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
-                        ${withBack ? `<div class="calendar-nav-bar" style="margin: 0;">
-                            <span class="hand-arrow" title="Poprzedni kontakt" id="prev-contact-detail">&#10094;&#10094;</span>
-                            <button id="back-to-contacts" class="add-btn" style="background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>
-                            <span class="hand-arrow" title="Następny kontakt" id="next-contact-detail">&#10095;&#10095;</span>
-                        </div>` : ''}
-                        <div style="margin-top: ${withBack ? 15 : 5}px; text-align: center; background: rgba(255,255,255,0.4); border-radius: 12px; padding: 15px;">
+                        ${navHtml || ''}
+                        <div style="margin-top: 8px; text-align: center; background: rgba(255,255,255,0.4); border-radius: 12px; padding: 15px;">
                             <div style="font-family: 'Kalam', cursive; font-size: 28px; font-weight: bold; color: #d35400; line-height: 1.2; overflow-wrap: anywhere;">${fullName || 'Bez nazwy'}</div>
                             <div class="handwriting" style="font-size: 22px; color: #7f8c8d; margin-top: 8px;">${phone}</div>
                             ${extra}
@@ -1017,7 +1013,14 @@
                     </div>`;
                 };
 
-                const buildFor = (ct, withBack) => (editingContactId === ct.id) ? buildEdit(ct) : buildView(ct, withBack);
+                const buildNav = (label) => `
+                    <div class="calendar-nav-bar" style="margin: 2px 0 0;">
+                        <span class="hand-arrow prev-contact-detail" title="Poprzedni kontakt">&#10094;&#10094;</span>
+                        <span class="handwriting" style="font-weight:700; font-size:16px; color:#2c3e50;">${label}</span>
+                        <span class="hand-arrow next-contact-detail" title="Następny kontakt">&#10095;&#10095;</span>
+                    </div>
+                    <button class="back-to-contacts-btn add-btn" style="align-self: flex-start; background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>`;
+                const buildFor = (ct, label) => (editingContactId === ct.id) ? buildEdit(ct) : buildView(ct, buildNav(label));
 
                 let desktopNow = isDesktop();
                 let mobList = document.getElementById('mob-contacts-list');
@@ -1032,20 +1035,24 @@
                     if (editingContactId !== null && editingContactId !== c.id && (!next || next.id !== editingContactId)) editingContactId = null;
 
                     if (mobList) mobList.innerHTML = '';
-                    if (pcLeftList) pcLeftList.innerHTML = buildFor(c, true);
+                    const total = sorted.length;
+                    if (pcLeftList) pcLeftList.innerHTML = buildFor(c, `Kontakt ${idx + 1} / ${total}`);
                     if (pcRightList) pcRightList.innerHTML = next
-                        ? buildFor(next, false)
-                        : `<div class="handwriting" style="color: rgba(0,0,0,0.4); text-align:center; margin-top:20px;">To ostatni kontakt w książce adresowej.</div>`;
+                        ? buildFor(next, `Kontakt ${idx + 2} / ${total}`)
+                        : buildNav('Koniec książki') + `<div class="handwriting" style="color: rgba(0,0,0,0.4); text-align:center; margin-top:20px;">To ostatni kontakt w książce adresowej.</div>`;
                 } else {
                     if (pcLeftList) pcLeftList.innerHTML = '';
                     if (pcRightList) pcRightList.innerHTML = '';
                     if (editingContactId !== null && editingContactId !== c.id) editingContactId = null;
-                    if (mobList) mobList.innerHTML = buildFor(c, true);
+                    let sortedM = getSortedContacts();
+                    let idxM = sortedM.findIndex(x => x.id === c.id);
+                    if (mobList) mobList.innerHTML = buildFor(c, `Kontakt ${idxM + 1} / ${sortedM.length}`);
                 }
 
                 document.querySelectorAll('#mob-sort-nazw, #mob-sort-im, #pc-sort-nazw, #pc-sort-im').forEach(el => {
                     if(el) el.parentElement.style.display = 'none';
                 });
+                document.querySelectorAll('#view-kontakty-mobile > .calendar-nav-bar, #view-kontakty-pc > .calendar-nav-bar, #right-kontakty-pc > h3').forEach(el => { el.style.display = 'none'; });
                 let mobForm = document.getElementById('mob-add-contact-btn')?.parentElement;
                 if(mobForm) mobForm.style.display = 'none';
                 let pcForm = document.getElementById('pc-add-contact-btn')?.parentElement;
@@ -1057,6 +1064,7 @@
             document.querySelectorAll('#mob-sort-nazw, #mob-sort-im, #pc-sort-nazw, #pc-sort-im').forEach(el => {
                 if(el) el.parentElement.style.display = 'flex';
             });
+            document.querySelectorAll('#view-kontakty-mobile > .calendar-nav-bar, #view-kontakty-pc > .calendar-nav-bar, #right-kontakty-pc > h3').forEach(el => { el.style.display = ''; });
             let mobForm = document.getElementById('mob-add-contact-btn')?.parentElement;
             if(mobForm) mobForm.style.display = 'flex';
             let pcForm = document.getElementById('pc-add-contact-btn')?.parentElement;
@@ -2073,15 +2081,15 @@
                 return;
             }
 
-            if (e.target.id === 'back-to-contacts') {
+            if (e.target.closest('.back-to-contacts-btn')) {
                 selectedContactId = null;
                 editingContactId = null;
                 renderApp();
                 return;
             }
 
-            if (e.target.id === 'prev-contact-detail') { changeContactDetail(-1); return; }
-            if (e.target.id === 'next-contact-detail') { changeContactDetail(1); return; }
+            if (e.target.closest('.prev-contact-detail')) { changeContactDetail(-1); return; }
+            if (e.target.closest('.next-contact-detail')) { changeContactDetail(1); return; }
 
             let editBtn = e.target.closest('.contact-edit-btn');
             if (editBtn) {
