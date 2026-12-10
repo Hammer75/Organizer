@@ -323,22 +323,20 @@
         }
         .add-note-form textarea { resize: vertical; min-height: 45px; }
 
-        .todo-item { display: flex; align-items: center; height: var(--line-height); margin-bottom: 3px; position: relative; }
+        .todo-item { display: flex; align-items: flex-start; min-height: var(--line-height); margin-bottom: 3px; position: relative; }
         .todo-checkbox {
             appearance: none; width: 18px; height: 18px;
             border: 2px solid #2c3e50; border-radius: 4px;
-            margin-right: 12px; cursor: pointer; position: relative; transform: translateY(-2px);
+            margin-right: 12px; cursor: pointer; position: relative; flex-shrink: 0; margin-top: 6px; transform: none;
         }
         .todo-checkbox:checked::after {
             content: '✔'; position: absolute; top: -7px; left: 1px;
             font-size: 22px; color: #e74c3c; font-family: 'Kalam', cursive;
         }
-        .todo-label { cursor: pointer; user-select: none; transition: color 0.2s; position: relative; font-size: 17px;}
+        .todo-label { cursor: pointer; user-select: none; transition: color 0.2s; position: relative; font-size: 17px; white-space: normal; overflow-wrap: anywhere; word-break: break-word; padding-right: 26px; min-width: 0; }
         .todo-checkbox:checked + .todo-label { color: #7f8c8d; }
-        .todo-checkbox:checked + .todo-label::after {
-            content: ''; position: absolute; left: 0; top: 50%;
-            width: 100%; height: 2px; background-color: #e74c3c;
-            transform: rotate(-1deg); animation: strike 0.3s ease-out forwards;
+        .todo-checkbox:checked + .todo-label {
+            text-decoration: line-through; text-decoration-color: #e74c3c; text-decoration-thickness: 2px;
         }
         @keyframes strike { 0% { width: 0; } 100% { width: 100% } }
 
@@ -561,6 +559,10 @@
         }
         #user-badge img { width: 22px; height: 22px; border-radius: 50%; }
         #user-badge button { background: #7f1d1d; color: #fff; border: none; border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+
+        /* Telefon w poziomie (gdy system nie pozwala zablokować orientacji): układ pozostaje pionowy */
+        body.rot-fallback { overflow: hidden; }
+        body.rot-fallback #app-container { position: fixed !important; top: 0; left: 0; max-width: none !important; max-height: none !important; transform-origin: 0 0; }
     </style>
 </head>
 <body>
@@ -1353,7 +1355,7 @@
                     let checkedAttr = t.completed ? 'checked' : '';
                     h += `<div class="todo-item" style="position: relative;">
                             <input type="checkbox" id="task-item-${t.id}" class="todo-checkbox task-check" data-id="${t.id}" ${checkedAttr}>
-                            <label for="task-item-${t.id}" class="todo-label handwriting" style="flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeText}</label>
+                            <label for="task-item-${t.id}" class="todo-label handwriting" style="flex-grow: 1;">${safeText}</label>
                             <button class="delete-task-btn delete-btn" data-id="${t.id}" title="Usuń zadanie" style="position: absolute; right: 4px; top: 2px;">&times;</button>
                           </div>`;
                 });
@@ -1622,6 +1624,8 @@
             let touchEndY = e.changedTouches[0].screenY;
             let diffX = touchEndX - touchStartX;
             let diffY = touchEndY - touchStartY;
+            if (document.body.dataset.rot === '-90') { const t = diffX; diffX = -diffY; diffY = t; }
+            else if (document.body.dataset.rot === '90') { const t = diffX; diffX = diffY; diffY = -t; }
 
             if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
                 if (activeTab === 'kalendarz') {
@@ -1983,8 +1987,33 @@
             }
         });
 
+        // ===== Telefon: ignoruj obrót ekranu =====
+        function applyPhoneOrientation() {
+            const c = document.getElementById('app-container');
+            const W = window.innerWidth, H = window.innerHeight;
+            if (isPhone() && W > H) {
+                let a = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 90);
+                a = ((a % 360) + 360) % 360;
+                const rot = (a === 270) ? 90 : -90;
+                document.body.classList.add('rot-fallback');
+                document.body.dataset.rot = rot;
+                c.style.width = H + 'px';
+                c.style.height = W + 'px';
+                c.style.transform = rot === -90 ? `translateY(${H}px) rotate(-90deg)` : `translateX(${W}px) rotate(90deg)`;
+            } else {
+                document.body.classList.remove('rot-fallback');
+                delete document.body.dataset.rot;
+                c.style.width = c.style.height = c.style.transform = '';
+            }
+        }
+        if (isPhone() && screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('portrait').catch(() => {});
+        }
+        applyPhoneOrientation();
+
         let modeTimer = null;
         function onViewportChange() {
+            applyPhoneOrientation();
             clearTimeout(modeTimer);
             modeTimer = setTimeout(() => {
                 if (applyMode()) {
