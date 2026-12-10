@@ -777,7 +777,7 @@
             { id: 10, text: 'Uzupełnić notatki ze spotkania projektowego', completed: false }
         ];
         let selectedContactId = null;
-        let isEditingContact = false;
+        let editingContactId = null; // id kontaktu aktualnie edytowanego (lewa lub prawa strona)
         
         // Inicjalizacja początku bieżącego tygodnia (poniedziałek)
         let tempD = new Date();
@@ -865,105 +865,119 @@
         function renderContactsContent() {
             if (selectedContactId) {
                 let c = contacts.find(x => x.id === selectedContactId);
-                if (!c) { selectedContactId = null; return renderContactsContent(); }
-                
-                let safeFname = c.firstName ? c.firstName.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safeLname = c.lastName ? c.lastName.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safePhone = c.phone ? c.phone.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safeEmail = c.email ? c.email.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safeStreet = c.street ? c.street.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safeHouseNumber = c.houseNumber ? c.houseNumber.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safePostalCode = c.postalCode ? c.postalCode.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                let safeCity = c.city ? c.city.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
-                
-                let fullAddress = '';
-                if (safeStreet || safeHouseNumber || safePostalCode || safeCity) {
-                    fullAddress = `${safeStreet} ${safeHouseNumber}`.trim();
-                    let cityPart = `${safePostalCode} ${safeCity}`.trim();
-                    if (cityPart) fullAddress += (fullAddress ? ', ' : '') + cityPart;
-                } else if (c.address) {
-                    fullAddress = c.address.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-                }
+                if (!c) { selectedContactId = null; editingContactId = null; return renderContactsContent(); }
 
-                let extraInfoHtml = '';
-                if (safeEmail) extraInfoHtml += `<div class="handwriting" style="font-size: 17px; margin-top: 8px;"><a href="mailto:${safeEmail}" style="color: #2980b9; text-decoration: none; transition: color 0.2s;" title="Wyślij e-mail">📧 <span style="border-bottom: 1px dashed #2980b9;">${safeEmail}</span></a></div>`;
-                if (fullAddress) extraInfoHtml += `<div class="handwriting" style="font-size: 17px; color: #7f8c8d; margin-top: 4px;">🏠 ${fullAddress}</div>`;
-                
-                let fullName = (safeFname + ' ' + safeLname).trim();
-                let detailHtml = '';
-                if (!isEditingContact) {
-                    detailHtml = `
-                    <div style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
-                        <button id="back-to-contacts" class="add-btn" style="align-self: flex-start; background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>
-                        
-                        <div style="margin-top: 15px; text-align: center; background: rgba(255,255,255,0.4); border-radius: 12px; padding: 15px;">
-                            <div style="font-family: 'Kalam', cursive; font-size: 28px; font-weight: bold; color: #d35400; line-height: 1.2;">${fullName || 'Bez nazwy'}</div>
-                            <div class="handwriting" style="font-size: 22px; color: #7f8c8d; margin-top: 8px;">${safePhone}</div>
-                            ${extraInfoHtml}
+                const esc = (v) => v ? String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : '';
+
+                // Widok kontaktu (podgląd). withBack – przycisk "Wróć" tylko na stronie głównej.
+                const buildView = (ct, withBack) => {
+                    let fname = esc(ct.firstName), lname = esc(ct.lastName), phone = esc(ct.phone), email = esc(ct.email);
+                    let street = esc(ct.street), house = esc(ct.houseNumber), postal = esc(ct.postalCode), city = esc(ct.city), other = esc(ct.other);
+                    let fullAddress = '';
+                    if (street || house || postal || city) {
+                        fullAddress = `${street} ${house}`.trim();
+                        let cityPart = `${postal} ${city}`.trim();
+                        if (cityPart) fullAddress += (fullAddress ? ', ' : '') + cityPart;
+                    } else if (ct.address) {
+                        fullAddress = esc(ct.address);
+                    }
+                    let extra = '';
+                    if (email) extra += `<div class="handwriting" style="font-size: 17px; margin-top: 8px;"><a href="mailto:${email}" style="color: #2980b9; text-decoration: none;" title="Wyślij e-mail">📧 <span style="border-bottom: 1px dashed #2980b9;">${email}</span></a></div>`;
+                    if (fullAddress) extra += `<div class="handwriting" style="font-size: 17px; color: #7f8c8d; margin-top: 4px;">🏠 ${fullAddress}</div>`;
+                    if (other) extra += `<div class="handwriting" style="font-size: 17px; color: #34495e; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere;">📝 ${other}</div>`;
+                    let fullName = (fname + ' ' + lname).trim();
+                    let tel = phone.replace(/[\s\-]/g, '');
+                    return `
+                    <div class="contact-detail" data-id="${ct.id}" style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
+                        ${withBack ? `<button id="back-to-contacts" class="add-btn" style="align-self: flex-start; background: #7f8c8d; border-color: #7f8c8d; padding: 4px 12px; border-radius: 8px; font-size: 13px;">&#10094; Wróć</button>` : ''}
+                        <div style="margin-top: ${withBack ? 15 : 5}px; text-align: center; background: rgba(255,255,255,0.4); border-radius: 12px; padding: 15px;">
+                            <div style="font-family: 'Kalam', cursive; font-size: 28px; font-weight: bold; color: #d35400; line-height: 1.2; overflow-wrap: anywhere;">${fullName || 'Bez nazwy'}</div>
+                            <div class="handwriting" style="font-size: 22px; color: #7f8c8d; margin-top: 8px;">${phone}</div>
+                            ${extra}
                         </div>
-                        
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px;">
-                            <a href="tel:${safePhone.replace(/[\s\-]/g, '')}" class="add-btn" style="flex: 1; min-width: 100px; padding: 10px; font-size: 15px; text-align: center; text-decoration: none; display: inline-block; background: #2980b9; border-color: #2980b9; border-radius: 8px; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">📞 Zadzwoń</a>
-                            <a href="sms:${safePhone.replace(/[\s\-]/g, '')}" class="add-btn" style="flex: 1; min-width: 100px; padding: 10px; font-size: 15px; text-align: center; text-decoration: none; display: inline-block; background: #8e44ad; border-color: #8e44ad; border-radius: 8px; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">✉️ SMS</a>
+                            <a href="tel:${tel}" class="add-btn" style="flex: 1; min-width: 100px; padding: 10px; font-size: 15px; text-align: center; text-decoration: none; display: inline-block; background: #2980b9; border-color: #2980b9; border-radius: 8px; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">📞 Zadzwoń</a>
+                            <a href="sms:${tel}" class="add-btn" style="flex: 1; min-width: 100px; padding: 10px; font-size: 15px; text-align: center; text-decoration: none; display: inline-block; background: #8e44ad; border-color: #8e44ad; border-radius: 8px; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">✉️ SMS</a>
                         </div>
-                        
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; border-top: 1px dashed rgba(0,0,0,0.2); padding-top: 15px;">
-                            <button id="edit-contact-btn" class="add-btn" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #f39c12; border-color: #e67e22; border-radius: 8px; color: #fff;">✏️ Edytuj</button>
-                            <button id="delete-contact-btn-detail" class="add-btn" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #e74c3c; border-color: #c0392b; border-radius: 8px; color: #fff; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">🗑️ Usuń kontakt</button>
+                            <button class="contact-edit-btn add-btn" data-id="${ct.id}" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #f39c12; border-color: #e67e22; border-radius: 8px; color: #fff;">✏️ Edytuj</button>
+                            <button class="contact-delete-btn add-btn" data-id="${ct.id}" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #e74c3c; border-color: #c0392b; border-radius: 8px; color: #fff; box-shadow: 1px 3px 5px rgba(0,0,0,0.2);">🗑️ Usuń kontakt</button>
                         </div>
                     </div>`;
-                } else {
-                    detailHtml = `
-                    <div style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
+                };
+
+                // Formularz edycji kontaktu
+                const buildEdit = (ct) => {
+                    const lbl = 'class="handwriting" style="font-size: 14px; color: #7f8c8d;"';
+                    const lbl2 = 'class="handwriting" style="font-size: 14px; color: #7f8c8d; margin-bottom: 2px;"';
+                    return `
+                    <div class="contact-detail" data-id="${ct.id}" style="display:flex; flex-direction:column; gap:10px; padding: 10px;">
                         <h3 class="handwriting" style="font-size: 22px; color: #2c3e50; border-bottom: 2px dashed #f39c12; margin-top: 5px;">Edycja kontaktu</h3>
-                        
                         <div class="add-note-form" style="padding: 10px; margin-bottom: 0; border: none; background: transparent;">
-                            <label class="handwriting" style="font-size: 14px; color: #7f8c8d;">Imię</label>
-                            <input type="text" id="edit-contact-fname" value="${safeFname}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
-                            <label class="handwriting" style="font-size: 14px; color: #7f8c8d;">Nazwisko</label>
-                            <input type="text" id="edit-contact-lname" value="${safeLname}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
-                            <label class="handwriting" style="font-size: 14px; color: #7f8c8d;">Numer telefonu</label>
-                            <input type="tel" id="edit-contact-phone" value="${safePhone}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
-                            <label class="handwriting" style="font-size: 14px; color: #7f8c8d;">E-mail</label>
-                            <input type="email" id="edit-contact-email" value="${safeEmail}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
+                            <label ${lbl}>Imię</label>
+                            <input type="text" data-f="fname" value="${esc(ct.firstName)}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
+                            <label ${lbl}>Nazwisko</label>
+                            <input type="text" data-f="lname" value="${esc(ct.lastName)}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
+                            <label ${lbl}>Numer telefonu</label>
+                            <input type="tel" data-f="phone" value="${esc(ct.phone)}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
+                            <label ${lbl}>E-mail</label>
+                            <input type="email" data-f="email" value="${esc(ct.email)}" style="margin-bottom: 8px; font-size: 15px; padding: 6px;">
                             <div style="display: flex; gap: 6px; margin-bottom: 8px;">
                                 <div style="flex: 2; display: flex; flex-direction: column;">
-                                    <label class="handwriting" style="font-size: 14px; color: #7f8c8d; margin-bottom: 2px;">Ulica</label>
-                                    <input type="text" id="edit-contact-street" value="${safeStreet}" style="font-size: 15px; padding: 6px;">
+                                    <label ${lbl2}>Ulica</label>
+                                    <input type="text" data-f="street" value="${esc(ct.street)}" style="font-size: 15px; padding: 6px;">
                                 </div>
                                 <div style="flex: 1; display: flex; flex-direction: column;">
-                                    <label class="handwriting" style="font-size: 14px; color: #7f8c8d; margin-bottom: 2px;">Nr / lok.</label>
-                                    <input type="text" id="edit-contact-house-number" value="${safeHouseNumber}" style="font-size: 15px; padding: 6px;">
+                                    <label ${lbl2}>Nr / lok.</label>
+                                    <input type="text" data-f="house" value="${esc(ct.houseNumber)}" style="font-size: 15px; padding: 6px;">
                                 </div>
                             </div>
-                            <div style="display: flex; gap: 6px;">
+                            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
                                 <div style="flex: 1; display: flex; flex-direction: column;">
-                                    <label class="handwriting" style="font-size: 14px; color: #7f8c8d; margin-bottom: 2px;">Kod poczt.</label>
-                                    <input type="text" id="edit-contact-postal-code" value="${safePostalCode}" style="font-size: 15px; padding: 6px;">
+                                    <label ${lbl2}>Kod poczt.</label>
+                                    <input type="text" data-f="postal" value="${esc(ct.postalCode)}" style="font-size: 15px; padding: 6px;">
                                 </div>
                                 <div style="flex: 2; display: flex; flex-direction: column;">
-                                    <label class="handwriting" style="font-size: 14px; color: #7f8c8d; margin-bottom: 2px;">Miasto</label>
-                                    <input type="text" id="edit-contact-city" value="${safeCity}" style="font-size: 15px; padding: 6px;">
+                                    <label ${lbl2}>Miasto</label>
+                                    <input type="text" data-f="city" value="${esc(ct.city)}" style="font-size: 15px; padding: 6px;">
                                 </div>
                             </div>
+                            <label ${lbl}>Inne</label>
+                            <textarea data-f="other" rows="3" placeholder="Dodatkowe informacje..." style="font-family: 'Kalam', cursive; font-size: 15px; padding: 6px; width: 100%; box-sizing: border-box; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.15); border-radius: 5px; outline: none; resize: vertical; min-height: 60px;">${esc(ct.other)}</textarea>
                         </div>
-                        
                         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 5px;">
-                            <button id="save-contact-btn" class="add-btn" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; border-radius: 8px;">Zapisz zmiany</button>
-                            <button id="cancel-edit-btn" class="add-btn" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #7f8c8d; border-color: #7f8c8d; border-radius: 8px;">Anuluj</button>
+                            <button class="contact-save-btn add-btn" data-id="${ct.id}" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; border-radius: 8px;">Zapisz zmiany</button>
+                            <button class="contact-cancel-btn add-btn" style="flex: 1; min-width: 100px; padding: 8px; font-size: 14px; background: #7f8c8d; border-color: #7f8c8d; border-radius: 8px;">Anuluj</button>
                         </div>
                     </div>`;
+                };
+
+                const buildFor = (ct, withBack) => (editingContactId === ct.id) ? buildEdit(ct) : buildView(ct, withBack);
+
+                let desktopNow = isDesktop();
+                let mobList = document.getElementById('mob-contacts-list');
+                let pcLeftList = document.getElementById('pc-contacts-list-left');
+                let pcRightList = document.getElementById('pc-contacts-list-right');
+
+                if (desktopNow) {
+                    // Lewa strona: wybrany kontakt; prawa: następny w kolejności wybranego sortowania
+                    let sorted = getSortedContacts();
+                    let idx = sorted.findIndex(x => x.id === c.id);
+                    let next = (idx >= 0 && idx + 1 < sorted.length) ? sorted[idx + 1] : null;
+                    if (editingContactId !== null && editingContactId !== c.id && (!next || next.id !== editingContactId)) editingContactId = null;
+
+                    if (mobList) mobList.innerHTML = '';
+                    if (pcLeftList) pcLeftList.innerHTML = buildFor(c, true);
+                    if (pcRightList) pcRightList.innerHTML = next
+                        ? buildFor(next, false)
+                        : `<div class="handwriting" style="color: rgba(0,0,0,0.4); text-align:center; margin-top:20px;">To ostatni kontakt w książce adresowej.</div>`;
+                } else {
+                    if (pcLeftList) pcLeftList.innerHTML = '';
+                    if (pcRightList) pcRightList.innerHTML = '';
+                    if (editingContactId !== null && editingContactId !== c.id) editingContactId = null;
+                    if (mobList) mobList.innerHTML = buildFor(c, true);
                 }
 
-                let mobList = document.getElementById('mob-contacts-list');
-                if (mobList) mobList.innerHTML = detailHtml;
-                
-                let pcLeftList = document.getElementById('pc-contacts-list-left');
-                if (pcLeftList) pcLeftList.innerHTML = detailHtml;
-
-                let pcRightList = document.getElementById('pc-contacts-list-right');
-                if (pcRightList) pcRightList.innerHTML = `<div class="handwriting" style="color: rgba(0,0,0,0.4); text-align:center; margin-top:20px;">Widok szczegółów kontaktu (strona główna po lewej).</div>`;
-                
                 document.querySelectorAll('#mob-sort-nazw, #mob-sort-im, #pc-sort-nazw, #pc-sort-im').forEach(el => {
                     if(el) el.parentElement.style.display = 'none';
                 });
@@ -971,10 +985,10 @@
                 if(mobForm) mobForm.style.display = 'none';
                 let pcForm = document.getElementById('pc-add-contact-btn')?.parentElement;
                 if(pcForm) pcForm.style.display = 'none';
-                
+
                 return;
             }
-            
+
             document.querySelectorAll('#mob-sort-nazw, #mob-sort-im, #pc-sort-nazw, #pc-sort-im').forEach(el => {
                 if(el) el.parentElement.style.display = 'flex';
             });
@@ -1824,51 +1838,49 @@
             if (e.target.classList.contains('open-contact-btn') || e.target.closest('.open-contact-btn')) {
                 let btn = e.target.classList.contains('open-contact-btn') ? e.target : e.target.closest('.open-contact-btn');
                 selectedContactId = Number(btn.dataset.id);
-                isEditingContact = false;
+                editingContactId = null;
                 renderApp();
                 return;
             }
 
             if (e.target.id === 'back-to-contacts') {
                 selectedContactId = null;
-                isEditingContact = false;
-                renderApp();
-                return;
-            }
-            
-            if (e.target.id === 'edit-contact-btn') {
-                isEditingContact = true;
-                renderApp();
-                return;
-            }
-            
-            if (e.target.id === 'cancel-edit-btn') {
-                isEditingContact = false;
+                editingContactId = null;
                 renderApp();
                 return;
             }
 
-            if (e.target.id === 'save-contact-btn') {
-                let fnameVal = document.getElementById('edit-contact-fname').value.trim();
-                let lnameVal = document.getElementById('edit-contact-lname').value.trim();
-                let phoneVal = document.getElementById('edit-contact-phone').value.trim();
-                let emailVal = document.getElementById('edit-contact-email').value.trim();
-                let streetVal = document.getElementById('edit-contact-street').value.trim();
-                let houseNumVal = document.getElementById('edit-contact-house-number').value.trim();
-                let postCodeVal = document.getElementById('edit-contact-postal-code').value.trim();
-                let cityVal = document.getElementById('edit-contact-city').value.trim();
-                
+            let editBtn = e.target.closest('.contact-edit-btn');
+            if (editBtn) {
+                editingContactId = Number(editBtn.dataset.id);
+                renderApp();
+                return;
+            }
+
+            if (e.target.closest('.contact-cancel-btn')) {
+                editingContactId = null;
+                renderApp();
+                return;
+            }
+
+            let saveBtn = e.target.closest('.contact-save-btn');
+            if (saveBtn) {
+                let form = saveBtn.closest('.contact-detail');
+                let val = (f) => (form.querySelector(`[data-f="${f}"]`)?.value || '').trim();
+                let fnameVal = val('fname'), lnameVal = val('lname'), phoneVal = val('phone'), emailVal = val('email');
+                let streetVal = val('street'), houseNumVal = val('house'), postCodeVal = val('postal'), cityVal = val('city'), otherVal = val('other');
+
                 if ((!fnameVal && !lnameVal) || !phoneVal) return;
-                
+
                 let cPhone = phoneVal.replace(/[\s\-\(\)]/g, '');
                 if (/^\d{9}$/.test(cPhone)) {
                     phoneVal = cPhone.replace(/(\d{3})(\d{3})(\d{3})/, '$1-$2-$3');
                 } else if (/^\+\d{11}$/.test(cPhone)) {
                     phoneVal = cPhone.replace(/^(\+\d{2})(\d{3})(\d{3})(\d{3})$/, '$1 $2-$3-$4');
                 }
-                
-                let c = contacts.find(x => x.id === selectedContactId);
-                if(c) {
+
+                let c = contacts.find(x => x.id === Number(saveBtn.dataset.id));
+                if (c) {
                     c.firstName = fnameVal;
                     c.lastName = lnameVal;
                     c.phone = phoneVal;
@@ -1877,26 +1889,28 @@
                     c.houseNumber = houseNumVal;
                     c.postalCode = postCodeVal;
                     c.city = cityVal;
+                    c.other = otherVal;
                     delete c.address;
                     userStore.setItem('organizer_contacts_v71', JSON.stringify(contacts));
                 }
-                isEditingContact = false;
+                editingContactId = null;
                 renderApp();
                 return;
             }
-            
-            if (e.target.id === 'delete-contact-btn-detail') {
-                if(confirm("Czy na pewno chcesz usunąć ten kontakt?")) {
-                    contacts = contacts.filter(c => c.id !== selectedContactId);
+
+            let delBtn = e.target.closest('.contact-delete-btn');
+            if (delBtn) {
+                if (confirm("Czy na pewno chcesz usunąć ten kontakt?")) {
+                    let delId = Number(delBtn.dataset.id);
+                    contacts = contacts.filter(c => c.id !== delId);
                     userStore.setItem('organizer_contacts_v71', JSON.stringify(contacts));
-                    selectedContactId = null;
-                    isEditingContact = false;
+                    if (delId === selectedContactId) selectedContactId = null;
+                    editingContactId = null;
                     renderApp();
                 }
                 return;
             }
 
-            
             if (e.target.id === 'prev-tasks-page-mob' || e.target.id === 'prev-tasks-page-left' || e.target.id === 'prev-tasks-page-right') {
                 changeTasksPage(-1);
                 return;
