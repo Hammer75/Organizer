@@ -563,6 +563,22 @@
         /* Telefon w poziomie (gdy system nie pozwala zablokować orientacji): układ pozostaje pionowy */
         body.rot-fallback { overflow: hidden; }
         body.rot-fallback #app-container { position: fixed !important; top: 0; left: 0; max-width: none !important; max-height: none !important; transform-origin: 0 0; }
+
+        /* Terminy zadań, powtarzalność, filtr */
+        .add-note-form .task-term-row { display: flex; gap: 6px; align-items: center; }
+        .add-note-form .task-term-row input { width: auto; flex: 1 1 0; min-width: 0; font-size: 14px; padding: 3px 6px; }
+        .task-term-row select, .add-event-form select {
+            font-family: 'Kalam', cursive; font-size: 14px; flex: 1 1 0; min-width: 0;
+            background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.15);
+            border-radius: 5px; padding: 3px 4px; outline: none;
+        }
+        .task-term-row select:disabled, .task-term-row input:disabled { opacity: .45; }
+        .clear-task-date { background: #bdc3c7; border: none; border-radius: 5px; color: #2c3e50; padding: 3px 8px; cursor: pointer; font-size: 14px; flex: 0 0 auto; }
+        .task-filter-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 4px 0 8px; }
+        .task-meta { display: inline-block; font-size: 13px; color: #7f8c8d; margin-left: 6px; white-space: nowrap; }
+        .task-meta.overdue { color: #c0392b; font-weight: 700; }
+        .add-event-form { flex-wrap: wrap !important; }
+        .add-event-form select { flex: 1 0 100%; }
     </style>
 </head>
 <body>
@@ -627,8 +643,29 @@
                 <span class="handwriting" id="tasks-page-indicator-mob" style="font-weight:700; font-size:15px; color:#2c3e50;">Strona 1 / 1</span>
                 <span class="hand-arrow" title="Następna strona zadań" id="next-tasks-page-mob">&#10095;&#10095;</span>
             </div>
+
+            <div class="task-filter-row">
+                <span class="handwriting" style="font-size: 14px;">Pokaż:</span>
+                <button class="mode-btn task-filter-btn" data-filter="all">Wszystkie</button>
+                <button class="mode-btn task-filter-btn" data-filter="date">Z datą</button>
+                <button class="mode-btn task-filter-btn" data-filter="datetime">Z datą i godz.</button>
+            </div>
             <div class="add-note-form" style="padding: 6px; margin-bottom: 6px; gap: 4px;">
                 <input type="text" id="mob-task-input" placeholder="Nowe zadanie..." style="font-size: 14px; padding: 4px 8px;">
+                <div class="handwriting" style="font-size: 13px; color: #7f8c8d;">Termin (opcjonalnie):</div>
+                <div class="task-term-row">
+                    <input type="date" id="mob-task-date" title="Data (zostaw puste = bez terminu)">
+                    <input type="time" id="mob-task-time" title="Godzina (opcjonalnie)" disabled>
+                    <button type="button" class="clear-task-date" data-prefix="mob" title="Usuń termin">&#10005;</button>
+                </div>
+                <div class="task-term-row">
+                    <select id="mob-task-repeat" title="Powtarzanie" disabled>
+                        <option value="none">Bez powtarzania</option>
+                        <option value="daily">Codziennie</option>
+                        <option value="monthly">Co miesiąc</option>
+                        <option value="yearly">Co rok</option>
+                    </select>
+                </div>
                 <button class="add-btn" id="mob-add-task-btn" style="align-self: flex-end; padding: 2px 8px; font-size: 12px;">Dodaj zadanie</button>
             </div>
             <div id="mob-tasks-list" style="display:flex; flex-direction:column; gap:2px; overflow-y:auto; flex-grow:1;"></div>
@@ -690,8 +727,29 @@
                     <span class="handwriting" id="tasks-page-indicator-left" style="font-weight:700; font-size:16px; color:#2c3e50;">Strona 1</span>
                     <span class="hand-arrow" title="Następna strona zadań" id="next-tasks-page-left">&#10095;&#10095;</span>
                 </div>
+
+            <div class="task-filter-row">
+                <span class="handwriting" style="font-size: 14px;">Pokaż:</span>
+                <button class="mode-btn task-filter-btn" data-filter="all">Wszystkie</button>
+                <button class="mode-btn task-filter-btn" data-filter="date">Z datą</button>
+                <button class="mode-btn task-filter-btn" data-filter="datetime">Z datą i godz.</button>
+            </div>
                 <div class="add-note-form" style="padding: 8px; margin-bottom: 8px;">
                     <input type="text" id="pc-task-input" placeholder="Nowe zadanie...">
+                <div class="handwriting" style="font-size: 13px; color: #7f8c8d;">Termin (opcjonalnie):</div>
+                <div class="task-term-row">
+                    <input type="date" id="pc-task-date" title="Data (zostaw puste = bez terminu)">
+                    <input type="time" id="pc-task-time" title="Godzina (opcjonalnie)" disabled>
+                    <button type="button" class="clear-task-date" data-prefix="pc" title="Usuń termin">&#10005;</button>
+                </div>
+                <div class="task-term-row">
+                    <select id="pc-task-repeat" title="Powtarzanie" disabled>
+                        <option value="none">Bez powtarzania</option>
+                        <option value="daily">Codziennie</option>
+                        <option value="monthly">Co miesiąc</option>
+                        <option value="yearly">Co rok</option>
+                    </select>
+                </div>
                     <button class="add-btn" id="pc-add-task-btn" style="align-self: flex-end; margin-top: 4px;">Dodaj zadanie</button>
                 </div>
                 <div id="pc-tasks-list-left" style="display:flex; flex-direction:column; gap:2px;"></div>
@@ -776,6 +834,9 @@
             { id: 9, text: 'Odebrać paczkę z paczkomatu Allegro', completed: false },
             { id: 10, text: 'Uzupełnić notatki ze spotkania projektowego', completed: false }
         ];
+        // Migracja zadań: dodaj pola terminu i powtarzalności
+        tasks = tasks.map(t => Object.assign({ date: null, time: null, repeat: 'none', anchor: null }, t));
+        let taskFilter = userStore.getItem('organizer_task_filter_v71') || 'all';
         let selectedContactId = null;
         let editingContactId = null; // id kontaktu aktualnie edytowanego (lewa lub prawa strona)
         
@@ -1233,7 +1294,7 @@
         }
 
         function changeSchedulePage(dir) {
-            let dayEvents = selectedDate ? (appointments[selectedDate] || []) : [];
+            let dayEvents = getDayItems(selectedDate);
             let eventsPerPage = getEventsPerPage();
             let totalPages = Math.max(1, Math.ceil(dayEvents.length / eventsPerPage));
             let newPage = currentSchedulePage + dir;
@@ -1346,10 +1407,83 @@
         }
 
         
+        // ===== Terminy, powtarzalność, widok dnia =====
+        const repeatLabels = { none: '', daily: 'codziennie', monthly: 'co miesiąc', yearly: 'co rok' };
+        function parseYMD(str) { const [y, m, d] = str.split('-').map(Number); return { y, m, d }; }
+        function daysInMonthOf(y, m) { return new Date(y, m, 0).getDate(); } // m: 1-12
+        function formatPL(str) { const o = parseYMD(str); return `${String(o.d).padStart(2, '0')}.${String(o.m).padStart(2, '0')}.${o.y}`; }
+        function escHtml(v) { return v ? String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
+
+        // Czy powtarzające się zdarzenie zakotwiczone w anchorStr wypada w targetStr
+        function occursOnRule(repeat, anchorStr, targetStr) {
+            if (!anchorStr || targetStr < anchorStr) return false;
+            if (!repeat || repeat === 'none') return targetStr === anchorStr;
+            if (repeat === 'daily') return true;
+            const o = parseYMD(anchorStr), t = parseYMD(targetStr);
+            const day = Math.min(o.d, daysInMonthOf(t.y, t.m));
+            if (repeat === 'monthly') return t.d === day;
+            if (repeat === 'yearly') return t.m === o.m && t.d === day;
+            return false;
+        }
+
+        // Następne wystąpienie po dacie fromStr
+        function nextOccurrence(repeat, anchorStr, fromStr) {
+            let o = parseYMD(fromStr);
+            let d = new Date(o.y, o.m - 1, o.d);
+            for (let i = 0; i < 800; i++) {
+                d.setDate(d.getDate() + 1);
+                const ds = getFormatDate(d.getFullYear(), d.getMonth(), d.getDate());
+                if (occursOnRule(repeat, anchorStr, ds)) return ds;
+            }
+            return fromStr;
+        }
+
+        // Wszystko, co wypada w danym dniu: wydarzenia (także powtarzalne) i zadania z datą.
+        // Zadania bez godziny są na samej górze, reszta wg godziny.
+        function getDayItems(dateStr) {
+            const items = [];
+            if (!dateStr) return items;
+            Object.keys(appointments).forEach(origin => {
+                const list = appointments[origin];
+                if (!Array.isArray(list)) return;
+                list.forEach((ev, idx) => {
+                    const rep = ev.repeat || 'none';
+                    if (origin === dateStr || (rep !== 'none' && origin < dateStr && occursOnRule(rep, origin, dateStr))) {
+                        items.push({ kind: 'event', ev, origin, idx, start: ev.start || '', repeat: rep });
+                    }
+                });
+            });
+            tasks.forEach(t => {
+                if (!t.date || dateStr < t.date) return;
+                const rep = t.repeat || 'none';
+                const hit = (rep === 'none') ? (t.date === dateStr) : occursOnRule(rep, t.anchor || t.date, dateStr);
+                if (hit) items.push({ kind: 'task', task: t, start: t.time || '', repeat: rep });
+            });
+            items.sort((a, b) => {
+                const aAll = a.kind === 'task' && !a.start;
+                const bAll = b.kind === 'task' && !b.start;
+                if (aAll !== bAll) return aAll ? -1 : 1;
+                return (a.start || '').localeCompare(b.start || '');
+            });
+            return items;
+        }
+
+        // Zadania wg filtra: najpierw z terminem (chronologicznie), potem bez terminu
+        function getVisibleTasks() {
+            const list = tasks.filter(t =>
+                taskFilter === 'all' ||
+                (taskFilter === 'date' && t.date && !t.time) ||
+                (taskFilter === 'datetime' && t.date && t.time));
+            const key = t => t.date + ' ' + (t.time || '');
+            const dated = list.filter(t => t.date).sort((a, b) => key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+            const undated = list.filter(t => !t.date);
+            return dated.concat(undated);
+        }
+
         function changeTasksPage(dir) {
             let desktop = isDesktop();
             let tasksPerPage = desktop ? 8 : 4;
-            let totalPages = Math.max(1, Math.ceil(tasks.length / tasksPerPage));
+            let totalPages = Math.max(1, Math.ceil(getVisibleTasks().length / tasksPerPage));
             let newPage = currentTasksPage + dir;
             if (newPage >= 0 && newPage < totalPages) {
                 currentTasksPage = newPage;
@@ -1360,12 +1494,15 @@
         function renderTasksContent() {
             let desktop = isDesktop();
             let tasksPerPage = desktop ? 8 : 4;
-            let totalPages = Math.max(1, Math.ceil(tasks.length / tasksPerPage));
+            let visibleTasks = getVisibleTasks();
+            let totalPages = Math.max(1, Math.ceil(visibleTasks.length / tasksPerPage));
             if (currentTasksPage >= totalPages) currentTasksPage = totalPages - 1;
             if (currentTasksPage < 0) currentTasksPage = 0;
 
+            document.querySelectorAll('.task-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === taskFilter));
+
             let startIndex = currentTasksPage * tasksPerPage;
-            let pageTasks = tasks.slice(startIndex, startIndex + tasksPerPage);
+            let pageTasks = visibleTasks.slice(startIndex, startIndex + tasksPerPage);
 
             let indicatorTextMob = `Strona ${currentTasksPage + 1} / ${totalPages}`;
             let indicatorTextLeft = `Strona ${currentTasksPage * 2 + 1}`;
@@ -1383,11 +1520,16 @@
             let buildTaskHtml = (arr) => {
                 let h = '';
                 arr.forEach((t) => {
-                    let safeText = t.text ? t.text.replace(/</g, "&lt;").replace(/>/g, "&gt;") : '';
+                    let safeText = escHtml(t.text);
                     let checkedAttr = t.completed ? 'checked' : '';
+                    let meta = '';
+                    if (t.date) {
+                        let overdue = !t.completed && t.date < todayStr;
+                        meta = `<span class="task-meta${overdue ? ' overdue' : ''}">📅 ${formatPL(t.date)}${t.time ? ' ⏰ ' + t.time : ''}${t.repeat && t.repeat !== 'none' ? ' 🔁 ' + repeatLabels[t.repeat] : ''}</span>`;
+                    }
                     h += `<div class="todo-item" style="position: relative;">
                             <input type="checkbox" id="task-item-${t.id}" class="todo-checkbox task-check" data-id="${t.id}" ${checkedAttr}>
-                            <label for="task-item-${t.id}" class="todo-label handwriting" style="flex-grow: 1;">${safeText}</label>
+                            <label for="task-item-${t.id}" class="todo-label handwriting" style="flex-grow: 1;">${safeText}${meta}</label>
                             <button class="delete-task-btn delete-btn" data-id="${t.id}" title="Usuń zadanie" style="position: absolute; right: 4px; top: 2px;">&times;</button>
                           </div>`;
                 });
@@ -1487,9 +1629,7 @@
         }
 
         function generateScheduleHTMLForState(sDate) {
-            let dayEvents = sDate ? (appointments[sDate] || []) : [];
-            if (!Array.isArray(dayEvents)) dayEvents = [];
-            dayEvents.sort((a, b) => a.start.localeCompare(b.start));
+            let dayEvents = getDayItems(sDate);
 
             let eventsPerPage = getEventsPerPage();
             let totalPages = Math.max(1, Math.ceil(dayEvents.length / eventsPerPage));
@@ -1519,6 +1659,12 @@
                                 <input type="time" id="new-event-end" value="10:00">
                                 <input type="text" id="new-event-desc" placeholder="Nowe zadanie...">
                                 <button class="add-btn" id="add-event-btn">Dodaj</button>
+                                <select id="new-event-repeat" title="Powtarzanie">
+                                    <option value="none">Bez powtarzania</option>
+                                    <option value="daily">Codziennie</option>
+                                    <option value="monthly">Co miesiąc</option>
+                                    <option value="yearly">Co rok</option>
+                                </select>
                              </div>`;
             } else if (isPastDate) {
                 rightHtml += `<div class="handwriting" style="color: #c0392b; font-size: 14px; margin-bottom: 6px; font-style: italic;">Data wstecz – tylko podgląd (brak możliwości dodawania).</div>`;
@@ -1532,18 +1678,32 @@
             } else if (dayEvents.length === 0) {
                 rightHtml += `<div class="handwriting" style="color: rgba(0,0,0,0.4); font-size: 16px; text-align: center; margin-top: 20px;">Brak zadań w tym dniu</div>`;
             } else {
-                pageEvents.forEach((ev, idx) => {
-                    let actualIdx = startIndex + idx;
-                    let timeStr = ev.end ? `${ev.start} - ${ev.end}` : ev.start;
-                    let deleteBtnHTML = !isPastDate ? `<button class="delete-btn" data-date="${sDate}" data-index="${actualIdx}" title="Usuń">&times;</button>` : '';
-                    
-                    rightHtml += `<div class="event-row">
+                pageEvents.forEach((it) => {
+                    let repIcon = it.repeat && it.repeat !== 'none' ? ` <span title="Powtarza się ${repeatLabels[it.repeat]}" style="font-size:13px;">🔁</span>` : '';
+                    if (it.kind === 'event') {
+                        let ev = it.ev;
+                        let timeStr = ev.end ? `${ev.start} - ${ev.end}` : ev.start;
+                        let deleteBtnHTML = !isPastDate ? `<button class="delete-btn" data-date="${it.origin}" data-view="${sDate}" data-repeat="${it.repeat}" data-index="${it.idx}" title="Usuń">&times;</button>` : '';
+                        rightHtml += `<div class="event-row">
                                 <div class="event-time-line">${timeStr}</div>
                                 <div class="event-desc-line">
-                                    <span>${ev.desc}</span>
+                                    <span>${ev.desc}${repIcon}</span>
                                     ${deleteBtnHTML}
                                 </div>
                              </div>`;
+                    } else {
+                        let t = it.task;
+                        let done = t.completed;
+                        rightHtml += `<div class="event-row">
+                                <div class="event-time-line">${it.start ? it.start : 'Cały dzień'} · zadanie</div>
+                                <div class="event-desc-line">
+                                    <span style="display:flex; align-items:center; gap:8px;">
+                                        <input type="checkbox" class="todo-checkbox task-check" data-id="${t.id}" ${done ? 'checked' : ''} style="margin: 0;">
+                                        <span style="${done ? 'text-decoration: line-through; color: #7f8c8d;' : ''}">${escHtml(t.text)}${repIcon}</span>
+                                    </span>
+                                </div>
+                             </div>`;
+                    }
                 });
             }
             rightHtml += `</div></div>`;
@@ -1953,16 +2113,49 @@
                 let val = inputEl.value.trim();
                 if (!val) return;
 
+                let pre = isMob ? 'mob' : 'pc';
+                let dateVal = document.getElementById(pre + '-task-date').value || null;
+                let timeVal = dateVal ? (document.getElementById(pre + '-task-time').value || null) : null;
+                let repVal = dateVal ? document.getElementById(pre + '-task-repeat').value : 'none';
+
                 let newTask = {
                     id: Date.now(),
                     text: val,
-                    completed: false
+                    completed: false,
+                    date: dateVal,
+                    time: timeVal,
+                    repeat: repVal,
+                    anchor: dateVal
                 };
                 tasks.unshift(newTask);
                 userStore.setItem('organizer_tasks_v71', JSON.stringify(tasks));
                 inputEl.value = '';
+                document.getElementById(pre + '-task-date').value = '';
+                syncTaskForm(pre);
+                // jeśli aktualny filtr ukryłby nowe zadanie – pokaż wszystkie
+                if (!getVisibleTasks().includes(newTask)) {
+                    taskFilter = 'all';
+                    userStore.setItem('organizer_task_filter_v71', taskFilter);
+                }
                 currentTasksPage = 0;
                 renderApp();
+                return;
+            }
+
+            let filterBtn = e.target.closest('.task-filter-btn');
+            if (filterBtn) {
+                taskFilter = filterBtn.dataset.filter;
+                userStore.setItem('organizer_task_filter_v71', taskFilter);
+                currentTasksPage = 0;
+                renderApp();
+                return;
+            }
+
+            let clearDateBtn = e.target.closest('.clear-task-date');
+            if (clearDateBtn) {
+                let pre = clearDateBtn.dataset.prefix;
+                document.getElementById(pre + '-task-date').value = '';
+                syncTaskForm(pre);
                 return;
             }
 
@@ -1970,8 +2163,15 @@
                 let taskId = Number(e.target.dataset.id);
                 let t = tasks.find(x => x.id === taskId);
                 if (t) {
-                    t.completed = e.target.checked;
+                    if (e.target.checked && t.date && t.repeat && t.repeat !== 'none') {
+                        // zadanie cykliczne: odhacz i przesuń na następny termin
+                        t.date = nextOccurrence(t.repeat, t.anchor || t.date, t.date);
+                        t.completed = false;
+                    } else {
+                        t.completed = e.target.checked;
+                    }
                     userStore.setItem('organizer_tasks_v71', JSON.stringify(tasks));
+                    renderApp();
                 }
                 return;
             }
@@ -2001,10 +2201,12 @@
                 
                 if (!startInput.value || !descInput.value.trim() || !selectedDate) return;
 
+                let repSel = document.getElementById('new-event-repeat');
                 let newEvent = {
                     start: startInput.value,
                     end: endInput.value,
-                    desc: descInput.value.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                    desc: descInput.value.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;"),
+                    repeat: repSel ? repSel.value : 'none'
                 };
 
                 if (!Array.isArray(appointments[selectedDate])) { appointments[selectedDate] = []; }
@@ -2016,7 +2218,9 @@
 
             if (e.target.classList.contains('delete-btn' ) && e.target.dataset.index !== undefined) {
                 let date = e.target.dataset.date;
-                if (date && date < todayStr) return;
+                let viewDate = e.target.dataset.view || date;
+                if (viewDate && viewDate < todayStr) return;
+                if (e.target.dataset.repeat && e.target.dataset.repeat !== 'none' && !confirm('To wydarzenie się powtarza. Usunąć wszystkie jego powtórzenia?')) return;
                 let index = e.target.dataset.index;
                 let appts = appointments;
                 if (appts[date]) {
@@ -2051,6 +2255,22 @@
             screen.orientation.lock('portrait').catch(() => {});
         }
         applyPhoneOrientation();
+
+        // Pola godziny i powtarzania aktywne tylko po wybraniu daty
+        function syncTaskForm(pre) {
+            const d = document.getElementById(pre + '-task-date');
+            const t = document.getElementById(pre + '-task-time');
+            const r = document.getElementById(pre + '-task-repeat');
+            if (!d || !t || !r) return;
+            const has = !!d.value;
+            t.disabled = !has;
+            r.disabled = !has;
+            if (!has) { t.value = ''; r.value = 'none'; }
+        }
+        document.addEventListener('change', (e) => {
+            if (e.target.id === 'mob-task-date') syncTaskForm('mob');
+            if (e.target.id === 'pc-task-date') syncTaskForm('pc');
+        });
 
         let modeTimer = null;
         function onViewportChange() {
