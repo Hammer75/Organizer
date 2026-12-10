@@ -578,7 +578,16 @@
         .task-meta { display: inline-block; font-size: 13px; color: #7f8c8d; margin-left: 6px; white-space: nowrap; }
         .task-meta.overdue { color: #c0392b; font-weight: 700; }
         .add-event-form { flex-wrap: wrap !important; }
-        .add-event-form select { flex: 1 0 100%; }
+        .add-event-form .repeat-row select { flex: 1 1 0; }
+        .interval-input { width: 60px !important; flex: 0 0 60px !important; text-align: center; font-family: 'Kalam', cursive; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.15); border-radius: 5px; padding: 3px 4px; outline: none; font-size: 14px; box-sizing: border-box; }
+        .interval-input:disabled { opacity: .45; }
+
+        /* Strony specjalne w Notatkach */
+        .sp-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0 8px; }
+        .sp-chip, .sp-new-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sp-new-btn { background: #27ae60 !important; color: #fff !important; border-color: #1e8449 !important; }
+        .sp-view { flex-direction: column; gap: 4px; }
+        .sp-mini-btn { background: rgba(0,0,0,0.08); border: none; border-radius: 6px; padding: 2px 8px; font-size: 15px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -610,12 +619,14 @@
                 <span class="handwriting" id="notes-page-indicator-mob" style="font-weight:700; font-size:15px; color:#2c3e50;">Strona 1 / 1</span>
                 <span class="hand-arrow" title="Następna strona notatek" id="next-notes-page-mob">&#10095;&#10095;</span>
             </div>
+            <div id="sp-chips-mob" class="sp-chips"></div>
             <div class="add-note-form">
                 <input type="text" id="mob-note-title" placeholder="Tytuł notatki...">
                 <textarea id="mob-note-body" placeholder="Treść notatki..."></textarea>
                 <button class="add-btn" id="mob-add-note-btn" style="align-self: flex-end;">Dodaj notatkę</button>
             </div>
             <div id="mob-notes-list" style="display:flex; flex-direction:column; gap:4px;"></div>
+            <div id="sp-view-mob" class="sp-view" style="display:none;"></div>
         </div>
 
         <div id="view-kontakty-mobile" class="page-inner" style="display:none;">
@@ -659,11 +670,14 @@
                     <button type="button" class="clear-task-date" data-prefix="mob" title="Usuń termin">&#10005;</button>
                 </div>
                 <div class="task-term-row">
+                    <span class="handwriting" style="font-size: 13px; color: #7f8c8d; flex: 0 0 auto;">Powtarzaj co:</span>
+                    <input type="number" id="mob-task-interval" class="interval-input" min="1" max="999" value="1" title="Co ile" disabled>
                     <select id="mob-task-repeat" title="Powtarzanie" disabled>
-                        <option value="none">Bez powtarzania</option>
-                        <option value="daily">Codziennie</option>
-                        <option value="monthly">Co miesiąc</option>
-                        <option value="yearly">Co rok</option>
+                        <option value="none">nie powtarzaj</option>
+                        <option value="daily">dni</option>
+                        <option value="weekly">tygodni</option>
+                        <option value="monthly">miesięcy</option>
+                        <option value="yearly">lat</option>
                     </select>
                 </div>
                 <button class="add-btn" id="mob-add-task-btn" style="align-self: flex-end; padding: 2px 8px; font-size: 12px;">Dodaj zadanie</button>
@@ -693,12 +707,14 @@
                     <span class="handwriting" id="notes-page-indicator-left" style="font-weight:700; font-size:16px; color:#2c3e50;">Strona 1</span>
                     <span class="hand-arrow" title="Następna strona notatek" id="next-notes-page-left">&#10095;&#10095;</span>
                 </div>
+                <div id="sp-chips-pc" class="sp-chips"></div>
                 <div class="add-note-form">
                     <input type="text" id="pc-note-title" placeholder="Tytuł notatki...">
                     <textarea id="pc-note-body" placeholder="Treść notatki..."></textarea>
                     <button class="add-btn" id="pc-add-note-btn" style="align-self: flex-end;">Dodaj notatkę</button>
                 </div>
                 <div id="pc-notes-list-left" style="display:flex; flex-direction:column; gap:4px;"></div>
+                <div id="sp-view-left" class="sp-view" style="display:none;"></div>
             </div>
 
             <div id="view-kontakty-pc" class="page-inner" style="display:none;">
@@ -743,11 +759,14 @@
                     <button type="button" class="clear-task-date" data-prefix="pc" title="Usuń termin">&#10005;</button>
                 </div>
                 <div class="task-term-row">
+                    <span class="handwriting" style="font-size: 13px; color: #7f8c8d; flex: 0 0 auto;">Powtarzaj co:</span>
+                    <input type="number" id="pc-task-interval" class="interval-input" min="1" max="999" value="1" title="Co ile" disabled>
                     <select id="pc-task-repeat" title="Powtarzanie" disabled>
-                        <option value="none">Bez powtarzania</option>
-                        <option value="daily">Codziennie</option>
-                        <option value="monthly">Co miesiąc</option>
-                        <option value="yearly">Co rok</option>
+                        <option value="none">nie powtarzaj</option>
+                        <option value="daily">dni</option>
+                        <option value="weekly">tygodni</option>
+                        <option value="monthly">miesięcy</option>
+                        <option value="yearly">lat</option>
                     </select>
                 </div>
                     <button class="add-btn" id="pc-add-task-btn" style="align-self: flex-end; margin-top: 4px;">Dodaj zadanie</button>
@@ -767,6 +786,7 @@
                     <span class="hand-arrow" title="Następna strona notatek" id="next-notes-page-right">&#10095;&#10095;</span>
                 </div>
                 <div id="pc-notes-list-right" style="display:flex; flex-direction:column; gap:4px; margin-top: 10px;"></div>
+                <div id="sp-view-right" class="sp-view" style="display:none;"></div>
             </div>
 
             <div id="right-kontakty-pc" class="page-inner" style="display:none;">
@@ -835,7 +855,7 @@
             { id: 10, text: 'Uzupełnić notatki ze spotkania projektowego', completed: false }
         ];
         // Migracja zadań: dodaj pola terminu i powtarzalności
-        tasks = tasks.map(t => Object.assign({ date: null, time: null, repeat: 'none', anchor: null }, t));
+        tasks = tasks.map(t => Object.assign({ date: null, time: null, repeat: 'none', interval: 1, anchor: null }, t));
         let taskFilter = userStore.getItem('organizer_task_filter_v71') || 'all';
         let selectedContactId = null;
         let editingContactId = null; // id kontaktu aktualnie edytowanego (lewa lub prawa strona)
@@ -1416,34 +1436,63 @@
 
         
         // ===== Terminy, powtarzalność, widok dnia =====
-        const repeatLabels = { none: '', daily: 'codziennie', monthly: 'co miesiąc', yearly: 'co rok' };
+        function plForm(n, one, few, many) {
+            if (n === 1) return one;
+            const m10 = n % 10, m100 = n % 100;
+            if (m10 >= 2 && m10 <= 4 && !(m100 >= 12 && m100 <= 14)) return few;
+            return many;
+        }
+        // np. "codziennie", "co 2 tygodnie", "co 5 miesięcy"
+        function repeatText(repeat, interval) {
+            const n = Math.max(1, parseInt(interval) || 1);
+            if (!repeat || repeat === 'none') return '';
+            if (n === 1) return { daily: 'codziennie', weekly: 'co tydzień', monthly: 'co miesiąc', yearly: 'co rok' }[repeat] || '';
+            const unit = {
+                daily: plForm(n, 'dzień', 'dni', 'dni'),
+                weekly: plForm(n, 'tydzień', 'tygodnie', 'tygodni'),
+                monthly: plForm(n, 'miesiąc', 'miesiące', 'miesięcy'),
+                yearly: plForm(n, 'rok', 'lata', 'lat')
+            }[repeat];
+            return unit ? `co ${n} ${unit}` : '';
+        }
         function parseYMD(str) { const [y, m, d] = str.split('-').map(Number); return { y, m, d }; }
         function daysInMonthOf(y, m) { return new Date(y, m, 0).getDate(); } // m: 1-12
         function formatPL(str) { const o = parseYMD(str); return `${String(o.d).padStart(2, '0')}.${String(o.m).padStart(2, '0')}.${o.y}`; }
         function escHtml(v) { return v ? String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : ''; }
+        function dayDiff(aStr, bStr) {
+            const a = parseYMD(aStr), b = parseYMD(bStr);
+            return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
+        }
 
-        // Czy powtarzające się zdarzenie zakotwiczone w anchorStr wypada w targetStr
-        function occursOnRule(repeat, anchorStr, targetStr) {
+        // Czy zdarzenie zakotwiczone w anchorStr, powtarzane co `interval` jednostek, wypada w targetStr
+        function occursOnRule(repeat, anchorStr, targetStr, interval) {
             if (!anchorStr || targetStr < anchorStr) return false;
             if (!repeat || repeat === 'none') return targetStr === anchorStr;
-            if (repeat === 'daily') return true;
+            const n = Math.max(1, parseInt(interval) || 1);
+            if (repeat === 'daily') return dayDiff(anchorStr, targetStr) % n === 0;
+            if (repeat === 'weekly') return dayDiff(anchorStr, targetStr) % (7 * n) === 0;
             const o = parseYMD(anchorStr), t = parseYMD(targetStr);
             const day = Math.min(o.d, daysInMonthOf(t.y, t.m));
-            if (repeat === 'monthly') return t.d === day;
-            if (repeat === 'yearly') return t.m === o.m && t.d === day;
+            if (repeat === 'monthly') {
+                const months = (t.y - o.y) * 12 + (t.m - o.m);
+                return months % n === 0 && t.d === day;
+            }
+            if (repeat === 'yearly') return (t.y - o.y) % n === 0 && t.m === o.m && t.d === day;
             return false;
         }
 
         // Następne wystąpienie po dacie fromStr (z pominięciem wyjątków i po uwzględnieniu daty końca); null = brak
-        function nextOccurrence(repeat, anchorStr, fromStr, exceptions, until) {
+        function nextOccurrence(repeat, anchorStr, fromStr, exceptions, until, interval) {
+            const n = Math.max(1, parseInt(interval) || 1);
             let o = parseYMD(fromStr);
             let d = new Date(o.y, o.m - 1, o.d);
-            for (let i = 0; i < 800; i++) {
+            const limit = 400 * n + 400;
+            for (let i = 0; i < limit; i++) {
                 d.setDate(d.getDate() + 1);
                 const ds = getFormatDate(d.getFullYear(), d.getMonth(), d.getDate());
                 if (until && ds >= until) return null;
                 if (exceptions && exceptions.includes(ds)) continue;
-                if (occursOnRule(repeat, anchorStr, ds)) return ds;
+                if (occursOnRule(repeat, anchorStr, ds, n)) return ds;
             }
             return null;
         }
@@ -1480,7 +1529,7 @@
                 if (occDate <= t.date) removeTask(); else t.until = occDate;
             } else {
                 if (occDate === t.date) {
-                    const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until);
+                    const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until, t.interval);
                     if (nx) t.date = nx; else removeTask();
                 } else {
                     t.exceptions = (t.exceptions || []).concat(occDate);
@@ -1500,7 +1549,7 @@
                 list.forEach((ev, idx) => {
                     const rep = ev.repeat || 'none';
                     const skipped = (ev.exceptions && ev.exceptions.includes(dateStr)) || (ev.until && dateStr >= ev.until);
-                    if (!skipped && (origin === dateStr || (rep !== 'none' && origin < dateStr && occursOnRule(rep, origin, dateStr)))) {
+                    if (!skipped && (origin === dateStr || (rep !== 'none' && origin < dateStr && occursOnRule(rep, origin, dateStr, ev.interval)))) {
                         items.push({ kind: 'event', ev, origin, idx, start: ev.start || '', repeat: rep });
                     }
                 });
@@ -1509,7 +1558,7 @@
                 if (!t.date || dateStr < t.date) return;
                 const rep = t.repeat || 'none';
                 const hit = (rep === 'none') ? (t.date === dateStr)
-                    : (occursOnRule(rep, t.anchor || t.date, dateStr) && !(t.exceptions && t.exceptions.includes(dateStr)) && !(t.until && dateStr >= t.until));
+                    : (occursOnRule(rep, t.anchor || t.date, dateStr, t.interval) && !(t.exceptions && t.exceptions.includes(dateStr)) && !(t.until && dateStr >= t.until));
                 if (hit) items.push({ kind: 'task', task: t, start: t.time || '', repeat: rep });
             });
             items.sort((a, b) => {
@@ -1578,7 +1627,7 @@
                     let meta = '';
                     if (t.date) {
                         let overdue = !t.completed && t.date < todayStr;
-                        meta = `<span class="task-meta${overdue ? ' overdue' : ''}">📅 ${formatPL(t.date)}${t.time ? ' ⏰ ' + t.time : ''}${t.repeat && t.repeat !== 'none' ? ' 🔁 ' + repeatLabels[t.repeat] : ''}</span>`;
+                        meta = `<span class="task-meta${overdue ? ' overdue' : ''}">📅 ${formatPL(t.date)}${t.time ? ' ⏰ ' + t.time : ''}${t.repeat && t.repeat !== 'none' ? ' 🔁 ' + repeatText(t.repeat, t.interval) : ''}</span>`;
                     }
                     h += `<div class="todo-item" style="position: relative;">
                             <input type="checkbox" id="task-item-${t.id}" class="todo-checkbox task-check" data-id="${t.id}" ${checkedAttr}>
@@ -1606,7 +1655,133 @@
             }
         }
 
+        // ===== Strony specjalne (np. lista zakupów) =====
+        let specialPages = JSON.parse(userStore.getItem('organizer_special_pages_v71')) || [];
+        let openSpecialPageId = null;
+        function saveSpecialPages() { userStore.setItem('organizer_special_pages_v71', JSON.stringify(specialPages)); }
+
+        // Okienko z jednym polem tekstowym
+        function askText(opts, callback) {
+            const host = document.getElementById('app-container') || document.body;
+            const ov = document.createElement('div');
+            ov.style.cssText = 'position:absolute; inset:0; z-index:600; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.55); padding:20px; box-sizing:border-box;';
+            ov.innerHTML = `
+                <div style="background:#fdfaf3; border-radius:14px; padding:18px; max-width:360px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.6); font-family:'Kalam', cursive; color:#2c3e50;">
+                    <div style="font-size:20px; font-weight:700; margin-bottom:10px;">${escHtml(opts.title)}</div>
+                    <input type="text" class="ask-text-input" placeholder="${escHtml(opts.label || '')}" value="${escHtml(opts.value || '')}" style="width:100%; box-sizing:border-box; font-family:'Kalam', cursive; font-size:17px; padding:8px; border:1px solid rgba(0,0,0,0.25); border-radius:8px; outline:none; margin-bottom:12px;">
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" data-act="ok" class="add-btn" style="flex:1; padding:10px; font-size:15px;">${escHtml(opts.okLabel || 'OK')}</button>
+                        <button type="button" data-act="cancel" class="add-btn" style="flex:1; padding:10px; font-size:15px; background:#7f8c8d; border-color:#7f8c8d;">Anuluj</button>
+                    </div>
+                </div>`;
+            const input = ov.querySelector('input');
+            const finish = (ok) => {
+                const val = input.value.trim();
+                ov.remove();
+                if (ok && val) callback(val);
+            };
+            ov.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                const btn = ev.target.closest('button[data-act]');
+                if (btn) finish(btn.dataset.act === 'ok');
+                else if (ev.target === ov) finish(false);
+            });
+            input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') finish(true); });
+            host.appendChild(ov);
+            input.focus();
+            input.select();
+        }
+
+        function buildSpecialChips(activeId) {
+            let h = '<span class="handwriting" style="font-size:13px; color:#7f8c8d;">Strony specjalne:</span>';
+            specialPages.forEach(p => {
+                h += `<button class="mode-btn sp-chip${p.id === activeId ? ' active' : ''}" data-id="${p.id}">📋 ${escHtml(p.title)}</button>`;
+            });
+            h += `<button class="mode-btn sp-new-btn">＋ Nowa strona</button>`;
+            return h;
+        }
+
+        // Zwraca true, gdy otwarta jest strona specjalna (wtedy zwykła lista notatek jest ukryta)
+        function renderSpecialPages() {
+            ['sp-chips-mob', 'sp-chips-pc'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = buildSpecialChips(null);
+            });
+
+            const page = specialPages.find(p => p.id === openSpecialPageId);
+            if (!page) openSpecialPageId = null;
+            const on = !!page;
+
+            [['view-notatki-mobile', 'sp-view-mob'], ['view-notatki-pc', 'sp-view-left'], ['right-notatki-pc', 'sp-view-right']].forEach(([cid, sid]) => {
+                const c = document.getElementById(cid);
+                if (!c) return;
+                Array.from(c.children).forEach(ch => {
+                    if (ch.id === sid) ch.style.display = on ? 'flex' : 'none';
+                    else ch.style.display = on ? 'none' : '';
+                });
+            });
+            if (!on) return false;
+
+            const items = page.items;
+            const doneCount = items.filter(i => i.done).length;
+            const itemsHtml = (arr) => arr.map(i => `
+                <div class="todo-item" style="position: relative;">
+                    <input type="checkbox" id="sp-item-${i.id}" class="todo-checkbox sp-item-check" data-id="${i.id}" ${i.done ? 'checked' : ''}>
+                    <label for="sp-item-${i.id}" class="todo-label handwriting" style="flex-grow: 1;">${escHtml(i.text)}</label>
+                    <button class="sp-item-del delete-btn" data-id="${i.id}" title="Usuń pozycję" style="position: absolute; right: 4px; top: 2px;">&times;</button>
+                </div>`).join('');
+
+            const head = (cont) => `
+                <div class="calendar-nav-bar" style="margin-top: 2px; gap: 6px;">
+                    <button class="sp-back-btn add-btn" style="background:#7f8c8d; border-color:#7f8c8d; padding:4px 12px; border-radius:8px; font-size:13px; flex:0 0 auto;">&#10094; Wróć</button>
+                    <span class="handwriting" style="font-weight:700; font-size:17px; color:#2c3e50; overflow-wrap:anywhere; text-align:center; flex:1;">📋 ${escHtml(page.title)}${cont ? ' (ciąg dalszy)' : ''}</span>
+                    <span style="display:flex; gap:4px; flex:0 0 auto;">${cont ? '' : `<button class="sp-rename-btn sp-mini-btn" title="Zmień nazwę">✎</button><button class="sp-delete-page-btn sp-mini-btn" title="Usuń stronę">🗑</button>`}</span>
+                </div>`;
+            const chips = `<div class="sp-chips">${buildSpecialChips(page.id)}</div>`;
+            const addForm = `
+                <div class="add-note-form" style="padding: 6px; margin-bottom: 6px;">
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="text" class="sp-item-input" placeholder="Dodaj pozycję..." style="flex:1; min-width:0; font-size:15px; padding:5px 8px;">
+                        <button class="sp-add-item-btn add-btn" style="padding:5px 12px; font-size:14px; flex:0 0 auto;">Dodaj</button>
+                    </div>
+                </div>`;
+            const status = `<div class="handwriting" style="font-size:13px; color:#7f8c8d; margin: 2px 0;">Zrobione: ${doneCount} / ${items.length}</div>`;
+            const clearBtn = doneCount > 0 ? `<button class="sp-clear-done-btn add-btn" style="align-self:flex-start; margin-top:8px; padding:4px 12px; font-size:13px; background:#e67e22; border-color:#d35400;">Usuń zaznaczone (${doneCount})</button>` : '';
+            const empty = `<div class="handwriting" style="color: rgba(0,0,0,0.4); text-align:center; margin-top:15px;">Lista jest pusta – dodaj pierwszą pozycję.</div>`;
+
+            const mobEl = document.getElementById('sp-view-mob');
+            const leftEl = document.getElementById('sp-view-left');
+            const rightEl = document.getElementById('sp-view-right');
+
+            if (isDesktop()) {
+                const mid = Math.ceil(items.length / 2);
+                if (mobEl) mobEl.innerHTML = '';
+                if (leftEl) leftEl.innerHTML = head(false) + chips + addForm + status + (items.length ? itemsHtml(items.slice(0, mid)) : empty);
+                if (rightEl) rightEl.innerHTML = head(true) + (items.length > mid ? itemsHtml(items.slice(mid)) : `<div class="handwriting" style="color: rgba(0,0,0,0.35); text-align:center; margin-top:15px;">Ciąg dalszy listy.</div>`) + clearBtn;
+            } else {
+                if (leftEl) leftEl.innerHTML = '';
+                if (rightEl) rightEl.innerHTML = '';
+                if (mobEl) mobEl.innerHTML = head(false) + chips + addForm + status + (items.length ? itemsHtml(items) : empty) + clearBtn;
+            }
+            return true;
+        }
+
+        function addSpecialItem(fromEl) {
+            const page = specialPages.find(p => p.id === openSpecialPageId);
+            const view = fromEl.closest('.sp-view');
+            const input = view && view.querySelector('.sp-item-input');
+            if (!page || !input) return;
+            const val = input.value.trim();
+            if (!val) return;
+            page.items.push({ id: Date.now() + Math.floor(Math.random() * 1000), text: val, done: false });
+            saveSpecialPages();
+            renderApp();
+            const inp = Array.from(document.querySelectorAll('.sp-item-input')).find(i => i.offsetParent !== null);
+            if (inp) inp.focus();
+        }
+
         function renderNotesContent() {
+            if (renderSpecialPages()) return;
             let desktop = isDesktop();
             let notesPerPage = desktop ? 4 : 2;
             let totalPages = Math.max(1, Math.ceil(notes.length / notesPerPage));
@@ -1712,12 +1887,17 @@
                                 <input type="time" id="new-event-end" value="10:00">
                                 <input type="text" id="new-event-desc" placeholder="Nowe zadanie...">
                                 <button class="add-btn" id="add-event-btn">Dodaj</button>
-                                <select id="new-event-repeat" title="Powtarzanie">
-                                    <option value="none">Bez powtarzania</option>
-                                    <option value="daily">Codziennie</option>
-                                    <option value="monthly">Co miesiąc</option>
-                                    <option value="yearly">Co rok</option>
-                                </select>
+                                <div class="repeat-row" style="flex: 1 0 100%; display: flex; gap: 6px; align-items: center;">
+                                    <span class="handwriting" style="font-size: 13px; color: #7f8c8d; flex: 0 0 auto;">Powtarzaj co:</span>
+                                    <input type="number" id="new-event-interval" class="interval-input" min="1" max="999" value="1" title="Co ile" disabled>
+                                    <select id="new-event-repeat" title="Powtarzanie">
+                                        <option value="none">nie powtarzaj</option>
+                                        <option value="daily">dni</option>
+                                        <option value="weekly">tygodni</option>
+                                        <option value="monthly">miesięcy</option>
+                                        <option value="yearly">lat</option>
+                                    </select>
+                                </div>
                              </div>`;
             } else if (isPastDate) {
                 rightHtml += `<div class="handwriting" style="color: #c0392b; font-size: 14px; margin-bottom: 6px; font-style: italic;">Data wstecz – tylko podgląd (brak możliwości dodawania).</div>`;
@@ -1732,7 +1912,7 @@
                 rightHtml += `<div class="handwriting" style="color: rgba(0,0,0,0.4); font-size: 16px; text-align: center; margin-top: 20px;">Brak zadań w tym dniu</div>`;
             } else {
                 pageEvents.forEach((it) => {
-                    let repIcon = it.repeat && it.repeat !== 'none' ? ` <span title="Powtarza się ${repeatLabels[it.repeat]}" style="font-size:13px;">🔁</span>` : '';
+                    let repIcon = it.repeat && it.repeat !== 'none' ? ` <span title="Powtarza się ${repeatText(it.repeat, it.interval)}" style="font-size:13px;">🔁</span>` : '';
                     if (it.kind === 'event') {
                         let ev = it.ev;
                         let timeStr = ev.end ? `${ev.start} - ${ev.end}` : ev.start;
@@ -1877,7 +2057,7 @@
                 if (activeTab === 'kalendarz') {
                     if (diffX < 0) changePeriod(1);
                     else changePeriod(-1);
-                } else if (activeTab === 'notatki') {
+                } else if (activeTab === 'notatki' && !openSpecialPageId) {
                     if (diffX < 0) changeNotesPage(1);
                     else changeNotesPage(-1);
                 } else if (activeTab === 'zadania') {
@@ -1909,7 +2089,7 @@
                 if (activeTab === 'kalendarz') {
                     if (diffX < 0) changePeriod(1);
                     else changePeriod(-1);
-                } else if (activeTab === 'notatki') {
+                } else if (activeTab === 'notatki' && !openSpecialPageId) {
                     if (diffX < 0) changeNotesPage(1);
                     else changeNotesPage(-1);
                 } else if (activeTab === 'zadania') {
@@ -1925,10 +2105,19 @@
             }
         });
 
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('sp-item-input')) {
+                e.preventDefault();
+                addSpecialItem(e.target);
+            }
+        });
+
         document.addEventListener('click', (e) => {
             const tabEl = e.target.closest('.tab');
             if (tabEl) {
-                activeTab = tabEl.getAttribute('data-target');
+                const target = tabEl.getAttribute('data-target');
+                if (target === 'notatki' && activeTab === 'notatki') openSpecialPageId = null;
+                activeTab = target;
                 currentSchedulePage = 0;
                 renderApp();
                 return;
@@ -1999,6 +2188,66 @@
                 selectedDate = e.target.dataset.date;
                 currentSchedulePage = 0;
                 renderApp();
+                return;
+            }
+
+            let spChip = e.target.closest('.sp-chip');
+            if (spChip) { openSpecialPageId = Number(spChip.dataset.id); renderApp(); return; }
+
+            if (e.target.closest('.sp-new-btn')) {
+                askText({ title: 'Nowa strona specjalna', label: 'Nazwa, np. Lista zakupów', okLabel: 'Utwórz' }, (val) => {
+                    const page = { id: Date.now(), title: val, items: [] };
+                    specialPages.push(page);
+                    saveSpecialPages();
+                    openSpecialPageId = page.id;
+                    renderApp();
+                });
+                return;
+            }
+
+            if (e.target.closest('.sp-back-btn')) { openSpecialPageId = null; renderApp(); return; }
+
+            if (e.target.closest('.sp-rename-btn')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                if (page) askText({ title: 'Zmień nazwę strony', value: page.title, okLabel: 'Zapisz' }, (val) => {
+                    page.title = val; saveSpecialPages(); renderApp();
+                });
+                return;
+            }
+
+            if (e.target.closest('.sp-delete-page-btn')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                if (page && confirm(`Usunąć stronę „${page.title}" wraz z całą zawartością?`)) {
+                    specialPages = specialPages.filter(p => p.id !== page.id);
+                    saveSpecialPages();
+                    openSpecialPageId = null;
+                    renderApp();
+                }
+                return;
+            }
+
+            if (e.target.closest('.sp-add-item-btn')) { addSpecialItem(e.target); return; }
+
+            if (e.target.classList.contains('sp-item-check')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                const it = page && page.items.find(i => i.id === Number(e.target.dataset.id));
+                if (it) { it.done = e.target.checked; saveSpecialPages(); renderApp(); }
+                return;
+            }
+
+            if (e.target.classList.contains('sp-item-del')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                if (page) {
+                    page.items = page.items.filter(i => i.id !== Number(e.target.dataset.id));
+                    saveSpecialPages();
+                    renderApp();
+                }
+                return;
+            }
+
+            if (e.target.closest('.sp-clear-done-btn')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                if (page) { page.items = page.items.filter(i => !i.done); saveSpecialPages(); renderApp(); }
                 return;
             }
 
@@ -2171,6 +2420,7 @@
                 let dateVal = document.getElementById(pre + '-task-date').value || null;
                 let timeVal = dateVal ? (document.getElementById(pre + '-task-time').value || null) : null;
                 let repVal = dateVal ? document.getElementById(pre + '-task-repeat').value : 'none';
+                let intVal = repVal === 'none' ? 1 : Math.min(999, Math.max(1, parseInt(document.getElementById(pre + '-task-interval').value) || 1));
 
                 let newTask = {
                     id: Date.now(),
@@ -2179,6 +2429,7 @@
                     date: dateVal,
                     time: timeVal,
                     repeat: repVal,
+                    interval: intVal,
                     anchor: dateVal
                 };
                 tasks.unshift(newTask);
@@ -2219,7 +2470,7 @@
                 if (t) {
                     if (e.target.checked && t.date && t.repeat && t.repeat !== 'none') {
                         // zadanie cykliczne: odhacz i przesuń na następny termin
-                        const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until);
+                        const nx = nextOccurrence(t.repeat, t.anchor || t.date, t.date, t.exceptions, t.until, t.interval);
                         if (nx) { t.date = nx; t.completed = false; } else { t.completed = true; }
                     } else {
                         t.completed = e.target.checked;
@@ -2266,8 +2517,13 @@
                     start: startInput.value,
                     end: endInput.value,
                     desc: descInput.value.trim().replace(/</g, "&lt;").replace(/>/g, "&gt;"),
-                    repeat: repSel ? repSel.value : 'none'
+                    repeat: repSel ? repSel.value : 'none',
+                    interval: 1
                 };
+                if (newEvent.repeat !== 'none') {
+                    let intEl = document.getElementById('new-event-interval');
+                    newEvent.interval = Math.min(999, Math.max(1, parseInt(intEl && intEl.value) || 1));
+                }
 
                 if (!Array.isArray(appointments[selectedDate])) { appointments[selectedDate] = []; }
                 appointments[selectedDate].push(newEvent);
@@ -2336,15 +2592,22 @@
             const d = document.getElementById(pre + '-task-date');
             const t = document.getElementById(pre + '-task-time');
             const r = document.getElementById(pre + '-task-repeat');
-            if (!d || !t || !r) return;
+            const n = document.getElementById(pre + '-task-interval');
+            if (!d || !t || !r || !n) return;
             const has = !!d.value;
             t.disabled = !has;
             r.disabled = !has;
             if (!has) { t.value = ''; r.value = 'none'; }
+            n.disabled = !has || r.value === 'none';
+            if (r.value === 'none') n.value = '1';
         }
         document.addEventListener('change', (e) => {
-            if (e.target.id === 'mob-task-date') syncTaskForm('mob');
-            if (e.target.id === 'pc-task-date') syncTaskForm('pc');
+            if (e.target.id === 'mob-task-date' || e.target.id === 'mob-task-repeat') syncTaskForm('mob');
+            if (e.target.id === 'pc-task-date' || e.target.id === 'pc-task-repeat') syncTaskForm('pc');
+            if (e.target.id === 'new-event-repeat') {
+                const n = document.getElementById('new-event-interval');
+                if (n) { n.disabled = e.target.value === 'none'; if (n.disabled) n.value = '1'; }
+            }
         });
 
         let modeTimer = null;
