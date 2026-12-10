@@ -47,6 +47,7 @@
         }
 
         /* Tryb mobilny */
+        body.mode-mobile.device-phone #app-container { max-width: 440px; }
         body.mode-mobile #app-container {
             max-width: none;
             max-height: 100dvh;
@@ -238,18 +239,34 @@
 
         body.mode-desktop .tab span { font-size: 14px; letter-spacing: 2.5px; }
 
-        .tab:hover { width: 42px; right: -6px; z-index: 90; }
-        body.mode-desktop .tab:hover { width: 56px; right: -10px; }
-        
+        /* Nieaktywne zakładki przygaszone, aktywna wyraźnie wysunięta */
+        .tab:not(.active) { filter: brightness(0.72) saturate(0.8); }
+        .tab:not(.active) span { opacity: 0.85; }
+
         .tab.active {
-            width: 44px;
-            right: -8px;
-            box-shadow: 7px 7px 16px rgba(0,0,0,0.5), inset -1px 1px 3px rgba(255,255,255,0.7);
+            width: 46px;
+            right: 0;
+            filter: none;
             z-index: 90;
-            filter: brightness(1.1);
+            border-left: 5px solid #fff;
+            box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 6px 6px 16px rgba(0,0,0,0.55), inset -1px 1px 3px rgba(255,255,255,0.7);
         }
-        body.mode-desktop .tab.active { width: 58px; right: -12px; }
-        
+        .tab.active span { font-size: 14px; letter-spacing: 2px; text-shadow: 0 0 6px rgba(0,0,0,0.6), 1px 1px 2px rgba(0,0,0,0.6); }
+        body.mode-desktop .tab.active { width: 60px; right: 0; }
+        body.mode-desktop .tab.active span { font-size: 16px; }
+
+        /* TABLET (pion): większe elementy i szersze zakładki */
+        body.mode-mobile.device-tablet { --ui-zoom: 1.35; }
+        body.mode-mobile.device-tablet #app-container { padding: 14px 60px 14px 14px; }
+        body.mode-mobile.device-tablet .notebook-cover { right: 52px; }
+        body.mode-mobile.device-tablet .notebook-page-mobile .page-inner { zoom: var(--ui-zoom); }
+        body.mode-mobile.device-tablet .tabs-container { right: -56px; width: 56px; }
+        body.mode-mobile.device-tablet .tab { width: 54px; }
+        body.mode-mobile.device-tablet .tab span { font-size: 16px; letter-spacing: 2.5px; }
+        body.mode-mobile.device-tablet .tab.active { width: 66px; right: 0; }
+        body.mode-mobile.device-tablet .tab.active span { font-size: 18px; }
+        body.mode-mobile.device-phone #app-container { max-width: 440px; }
+
         .handwriting {
             font-family: 'Kalam', cursive;
             color: #2c3e50;
@@ -1089,9 +1106,15 @@
         }
         function applyMode() {
             const mode = computeMode();
+            const phone = isPhone();
             const changed = !document.body.classList.contains('mode-' + mode);
             document.body.classList.remove('mode-mobile', 'mode-desktop');
             document.body.classList.add('mode-' + mode);
+            document.body.classList.toggle('device-phone', phone);
+            document.body.classList.toggle('device-tablet', !phone);
+            // skala interfejsu na tablecie w pionie zależna od szerokości okna
+            const z = Math.min(1.7, Math.max(1.2, window.innerWidth / 520));
+            document.body.style.setProperty('--ui-zoom', z.toFixed(2));
             return changed;
         }
         applyMode();
