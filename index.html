@@ -2109,6 +2109,104 @@
             touchStartY = e.changedTouches[0].screenY;
         }, {passive: true});
 
+        // Co robi przesunięcie palcem w danej zakładce
+        function dispatchSwipe(diffX) {
+            const dir = diffX < 0 ? 1 : -1;
+            if (activeTab === 'kalendarz') changePeriod(dir);
+            else if (activeTab === 'notatki' && !openSpecialPageId) changeNotesPage(dir);
+            else if (activeTab === 'zadania') changeTasksPage(dir);
+            else if (activeTab === 'kontakty' && !selectedContactId) changeContactsPage(dir);
+            else if (activeTab === 'kontakty' && selectedContactId) changeContactDetail(dir);
+        }
+
+        // ===== Animacja przewracania kartki =====
+        let pageTurning = false;
+        function animatePageTurn(dir, action) {
+            if (pageTurning) return;
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const mobile = document.body.classList.contains('mode-mobile');
+            const leftEl = document.getElementById('left-page');
+            const rightEl = document.getElementById('right-page');
+            const mobEl = document.querySelector('.notebook-page-mobile');
+            if (reduce || (mobile ? !mobEl : !(leftEl && rightEl))) { action(); return; }
+
+            const snap = () => mobile ? mobEl.innerHTML : leftEl.innerHTML + '|' + rightEl.innerHTML;
+            const host = mobile ? mobEl.parentElement : leftEl.parentElement;
+            const makeClone = (el) => {
+                const c = el.cloneNode(true);
+                c.removeAttribute('id');
+                c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+                c.style.cssText = `position:absolute; left:${el.offsetLeft}px; top:${el.offsetTop}px; width:${el.offsetWidth}px; height:${el.offsetHeight}px; margin:0; float:none; pointer-events:none; backface-visibility:hidden; -webkit-backface-visibility:hidden; overflow:hidden;`;
+                return c;
+            };
+            const rectOf = (el) => `left:${el.offsetLeft}px; top:${el.offsetTop}px; width:${el.offsetWidth}px; height:${el.offsetHeight}px;`;
+
+            const before = snap();
+            const added = [];
+            const add = (node) => { host.appendChild(node); added.push(node); return node; };
+
+            // stan sprzed zmiany
+            let underlay = null, oldFront = null;
+            if (mobile) {
+                if (dir > 0) oldFront = makeClone(mobEl); else underlay = makeClone(mobEl);
+            } else if (dir > 0) {
+                underlay = makeClone(leftEl); oldFront = makeClone(rightEl);
+            } else {
+                underlay = makeClone(rightEl); oldFront = makeClone(leftEl);
+            }
+            if (underlay) { underlay.style.zIndex = 40; add(underlay); }
+
+            action();
+
+            if (snap() === before) { added.forEach(n => n.remove()); return; }
+
+            pageTurning = true;
+            const refPage = mobile ? mobEl : (dir > 0 ? rightEl : leftEl);
+            const originSide = (mobile || dir > 0) ? 'left' : 'right';
+
+            const flipper = document.createElement('div');
+            flipper.style.cssText = `position:absolute; ${rectOf(refPage)} z-index:50; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transform-origin:${originSide} center; pointer-events:none;`;
+            const face = (c, extra) => { c.style.left = '0px'; c.style.top = '0px'; if (extra) c.style.transform = extra; flipper.appendChild(c); };
+
+            let startAngle, endAngle;
+            if (mobile && dir < 0) {
+                // nowa kartka opada na starą
+                face(makeClone(mobEl));
+                startAngle = -90; endAngle = 0;
+            } else if (mobile) {
+                face(oldFront);
+                startAngle = 0; endAngle = -90;
+            } else {
+                face(oldFront);
+                face(makeClone(dir > 0 ? leftEl : rightEl), 'rotateY(180deg)');
+                startAngle = 0; endAngle = dir > 0 ? -180 : 180;
+            }
+
+            // cień rzucany na odsłaniany rozkład
+            const shade = document.createElement('div');
+            const shadeRef = mobile ? mobEl : (dir > 0 ? rightEl : leftEl);
+            shade.style.cssText = `position:absolute; ${rectOf(shadeRef)} z-index:45; pointer-events:none; border-radius:12px; background:linear-gradient(${originSide === 'left' ? 'to right' : 'to left'}, rgba(0,0,0,0.35), rgba(0,0,0,0.05)); opacity:${mobile && dir < 0 ? 0 : 1}; transition: opacity 0.6s ease-out;`;
+
+            const prevPerspective = host.style.perspective;
+            host.style.perspective = '2400px';
+            flipper.style.transform = `rotateY(${startAngle}deg)`;
+            add(shade);
+            add(flipper);
+            void flipper.offsetWidth; // wymuś przeliczenie przed startem animacji
+
+            const duration = mobile ? 520 : 700;
+            flipper.style.transition = `transform ${duration}ms cubic-bezier(0.45, 0.05, 0.25, 1)`;
+            flipper.style.transform = `rotateY(${endAngle}deg)`;
+            shade.style.transition = `opacity ${duration}ms ease-out`;
+            shade.style.opacity = (mobile && dir < 0) ? 1 : 0;
+
+            setTimeout(() => {
+                added.forEach(n => n.remove());
+                host.style.perspective = prevPerspective;
+                pageTurning = false;
+            }, duration + 40);
+        }
+
         window.addEventListener('touchend', (e) => {
             let touchEndX = e.changedTouches[0].screenX;
             let touchEndY = e.changedTouches[0].screenY;
@@ -2118,22 +2216,7 @@
             else if (document.body.dataset.rot === '90') { const t = diffX; diffX = diffY; diffY = -t; }
 
             if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
-                if (activeTab === 'kalendarz') {
-                    if (diffX < 0) changePeriod(1);
-                    else changePeriod(-1);
-                } else if (activeTab === 'notatki' && !openSpecialPageId) {
-                    if (diffX < 0) changeNotesPage(1);
-                    else changeNotesPage(-1);
-                } else if (activeTab === 'zadania') {
-                    if (diffX < 0) changeTasksPage(1);
-                    else changeTasksPage(-1);
-                } else if (activeTab === 'kontakty' && !selectedContactId) {
-                    if (diffX < 0) changeContactsPage(1);
-                    else changeContactsPage(-1);
-                } else if (activeTab === 'kontakty' && selectedContactId) {
-                    if (diffX < 0) changeContactDetail(1);
-                    else changeContactDetail(-1);
-                }
+                animatePageTurn(diffX < 0 ? 1 : -1, () => dispatchSwipe(diffX));
             }
         }, {passive: true});
 
@@ -2146,26 +2229,9 @@
         window.addEventListener('mouseup', (e) => {
             if (!isMouseDown) return;
             isMouseDown = false;
-            let mouseEndX = e.clientX;
-            let diffX = mouseEndX - mouseStartX;
-
+            let diffX = e.clientX - mouseStartX;
             if (Math.abs(diffX) > 60) {
-                if (activeTab === 'kalendarz') {
-                    if (diffX < 0) changePeriod(1);
-                    else changePeriod(-1);
-                } else if (activeTab === 'notatki' && !openSpecialPageId) {
-                    if (diffX < 0) changeNotesPage(1);
-                    else changeNotesPage(-1);
-                } else if (activeTab === 'zadania') {
-                    if (diffX < 0) changeTasksPage(1);
-                    else changeTasksPage(-1);
-                } else if (activeTab === 'kontakty' && !selectedContactId) {
-                    if (diffX < 0) changeContactsPage(1);
-                    else changeContactsPage(-1);
-                } else if (activeTab === 'kontakty' && selectedContactId) {
-                    if (diffX < 0) changeContactDetail(1);
-                    else changeContactDetail(-1);
-                }
+                animatePageTurn(diffX < 0 ? 1 : -1, () => dispatchSwipe(diffX));
             }
         });
 
