@@ -1669,6 +1669,8 @@
                 <div style="background:#fdfaf3; border-radius:14px; padding:18px; max-width:360px; width:100%; box-shadow:0 10px 30px rgba(0,0,0,0.6); font-family:'Kalam', cursive; color:#2c3e50;">
                     <div style="font-size:20px; font-weight:700; margin-bottom:10px;">${escHtml(opts.title)}</div>
                     <input type="text" class="ask-text-input" placeholder="${escHtml(opts.label || '')}" value="${escHtml(opts.value || '')}" style="width:100%; box-sizing:border-box; font-family:'Kalam', cursive; font-size:17px; padding:8px; border:1px solid rgba(0,0,0,0.25); border-radius:8px; outline:none; margin-bottom:12px;">
+                    ${(opts.choices || []).map((c, i) => `<label style="display:flex; align-items:center; gap:8px; font-size:16px; margin-bottom:8px; cursor:pointer;"><input type="radio" name="ask-choice" value="${c.value}" ${i === 0 ? 'checked' : ''} style="width:18px; height:18px; margin:0;">${escHtml(c.label)}</label>`).join('')}
+                    <div style="height:4px;"></div>
                     <div style="display:flex; gap:8px;">
                         <button type="button" data-act="ok" class="add-btn" style="flex:1; padding:10px; font-size:15px;">${escHtml(opts.okLabel || 'OK')}</button>
                         <button type="button" data-act="cancel" class="add-btn" style="flex:1; padding:10px; font-size:15px; background:#7f8c8d; border-color:#7f8c8d;">Anuluj</button>
@@ -1677,8 +1679,10 @@
             const input = ov.querySelector('input');
             const finish = (ok) => {
                 const val = input.value.trim();
+                const chosen = ov.querySelector('input[name="ask-choice"]:checked');
+                const choice = chosen ? chosen.value : null;
                 ov.remove();
-                if (ok && val) callback(val);
+                if (ok && val) callback(val, choice);
             };
             ov.addEventListener('click', (ev) => {
                 ev.stopPropagation();
@@ -1695,7 +1699,7 @@
         function buildSpecialChips(activeId) {
             let h = '<span class="handwriting" style="font-size:13px; color:#7f8c8d;">Strony specjalne:</span>';
             specialPages.forEach(p => {
-                h += `<button class="mode-btn sp-chip${p.id === activeId ? ' active' : ''}" data-id="${p.id}">📋 ${escHtml(p.title)}</button>`;
+                h += `<button class="mode-btn sp-chip${p.id === activeId ? ' active' : ''}" data-id="${p.id}">${p.type === 'text' ? '📝' : '📋'} ${escHtml(p.title)}</button>`;
             });
             h += `<button class="mode-btn sp-new-btn">＋ Nowa strona</button>`;
             return h;
@@ -1722,6 +1726,8 @@
             });
             if (!on) return false;
 
+            if (page.type === 'text') return renderTextPage(page);
+
             const items = page.items;
             const doneCount = items.filter(i => i.done).length;
             const itemsHtml = (arr) => arr.map(i => `
@@ -1734,7 +1740,7 @@
             const head = (cont) => `
                 <div class="calendar-nav-bar" style="margin-top: 2px; gap: 6px;">
                     <button class="sp-back-btn add-btn" style="background:#7f8c8d; border-color:#7f8c8d; padding:4px 12px; border-radius:8px; font-size:13px; flex:0 0 auto;">&#10094; Wróć</button>
-                    <span class="handwriting" style="font-weight:700; font-size:17px; color:#2c3e50; overflow-wrap:anywhere; text-align:center; flex:1;">📋 ${escHtml(page.title)}${cont ? ' (ciąg dalszy)' : ''}</span>
+                    <span class="handwriting" style="font-weight:700; font-size:17px; color:#2c3e50; overflow-wrap:anywhere; text-align:center; flex:1;">${page.type === 'text' ? '📝' : '📋'} ${escHtml(page.title)}${cont ? ' (ciąg dalszy)' : ''}</span>
                     <span style="display:flex; gap:4px; flex:0 0 auto;">${cont ? '' : `<button class="sp-rename-btn sp-mini-btn" title="Zmień nazwę">✎</button><button class="sp-delete-page-btn sp-mini-btn" title="Usuń stronę">🗑</button>`}</span>
                 </div>`;
             const chips = `<div class="sp-chips">${buildSpecialChips(page.id)}</div>`;
@@ -1765,6 +1771,46 @@
             }
             return true;
         }
+
+        function autoGrowTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.max(el.scrollHeight, 300) + 'px';
+        }
+
+        function renderTextPage(page) {
+            const head = (cont) => `
+                <div class="calendar-nav-bar" style="margin-top: 2px; gap: 6px;">
+                    <button class="sp-back-btn add-btn" style="background:#7f8c8d; border-color:#7f8c8d; padding:4px 12px; border-radius:8px; font-size:13px; flex:0 0 auto;">&#10094; Wróć</button>
+                    <span class="handwriting" style="font-weight:700; font-size:17px; color:#2c3e50; overflow-wrap:anywhere; text-align:center; flex:1;">📝 ${escHtml(page.title)}${cont ? ' (inne strony)' : ''}</span>
+                    <span style="display:flex; gap:4px; flex:0 0 auto;">${cont ? '' : `<button class="sp-rename-btn sp-mini-btn" title="Zmień nazwę">✎</button><button class="sp-delete-page-btn sp-mini-btn" title="Usuń stronę">🗑</button>`}</span>
+                </div>`;
+            const chips = `<div class="sp-chips">${buildSpecialChips(page.id)}</div>`;
+            const area = `<textarea class="sp-text-area handwriting" placeholder="Wpisz tekst..." spellcheck="false" style="width:100%; box-sizing:border-box; border:none; outline:none; resize:none; background:transparent; font-size:17px; line-height: var(--line-height); padding:0; color:#2c3e50; overflow:hidden;">${(page.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>`;
+
+            const mobEl = document.getElementById('sp-view-mob');
+            const leftEl = document.getElementById('sp-view-left');
+            const rightEl = document.getElementById('sp-view-right');
+
+            if (isDesktop()) {
+                if (mobEl) mobEl.innerHTML = '';
+                if (leftEl) leftEl.innerHTML = head(false) + area;
+                if (rightEl) rightEl.innerHTML = head(true) + chips + `<div class="handwriting" style="color: rgba(0,0,0,0.35); text-align:center; margin-top:15px;">Tekst pisz na lewej stronie.</div>`;
+            } else {
+                if (leftEl) leftEl.innerHTML = '';
+                if (rightEl) rightEl.innerHTML = '';
+                if (mobEl) mobEl.innerHTML = head(false) + chips + area;
+            }
+            document.querySelectorAll('.sp-text-area').forEach(autoGrowTextarea);
+            return true;
+        }
+
+        document.addEventListener('input', (e) => {
+            if (e.target.classList && e.target.classList.contains('sp-text-area')) {
+                const page = specialPages.find(p => p.id === openSpecialPageId);
+                if (page) { page.text = e.target.value; saveSpecialPages(); }
+                autoGrowTextarea(e.target);
+            }
+        });
 
         function addSpecialItem(fromEl) {
             const page = specialPages.find(p => p.id === openSpecialPageId);
@@ -2195,8 +2241,18 @@
             if (spChip) { openSpecialPageId = Number(spChip.dataset.id); renderApp(); return; }
 
             if (e.target.closest('.sp-new-btn')) {
-                askText({ title: 'Nowa strona specjalna', label: 'Nazwa, np. Lista zakupów', okLabel: 'Utwórz' }, (val) => {
-                    const page = { id: Date.now(), title: val, items: [] };
+                askText({
+                    title: 'Nowa strona specjalna',
+                    label: 'Nazwa, np. Lista zakupów',
+                    okLabel: 'Utwórz',
+                    choices: [
+                        { value: 'list', label: '📋 Lista (pozycje do odhaczania)' },
+                        { value: 'text', label: '📝 Wolny tekst' }
+                    ]
+                }, (val, choice) => {
+                    const page = choice === 'text'
+                        ? { id: Date.now(), title: val, type: 'text', text: '' }
+                        : { id: Date.now(), title: val, type: 'list', items: [] };
                     specialPages.push(page);
                     saveSpecialPages();
                     openSpecialPageId = page.id;
