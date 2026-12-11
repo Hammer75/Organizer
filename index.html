@@ -588,6 +588,59 @@
         .sp-new-btn { background: #27ae60 !important; color: #fff !important; border-color: #1e8449 !important; }
         .sp-view { flex-direction: column; gap: 4px; }
         .sp-mini-btn { background: rgba(0,0,0,0.08); border: none; border-radius: 6px; padding: 2px 8px; font-size: 15px; cursor: pointer; }
+
+        /* Skórzana okładka na starcie */
+        #intro-cover {
+            position: fixed; inset: 0; z-index: 9500;
+            background-color: #5a2a14;
+            background-image:
+                radial-gradient(ellipse at 28% 22%, rgba(255,255,255,0.14), transparent 55%),
+                radial-gradient(ellipse at 85% 95%, rgba(0,0,0,0.55), transparent 62%),
+                url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.28'/%3E%3C/svg%3E");
+            transform-origin: left center;
+            transform: perspective(2200px) rotateY(0deg);
+            box-shadow: inset 0 0 90px rgba(0,0,0,0.65);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; overflow: hidden;
+            will-change: transform;
+        }
+        #intro-cover.opening {
+            transition: transform 1.35s cubic-bezier(0.55, 0.05, 0.25, 1), opacity 0.35s ease-in 1.05s, box-shadow 1.35s;
+            transform: perspective(2200px) rotateY(-118deg);
+            opacity: 0;
+            box-shadow: 30px 0 60px rgba(0,0,0,0.6);
+            pointer-events: none;
+        }
+        #intro-cover .ic-spine {
+            position: absolute; left: 0; top: 0; bottom: 0; width: clamp(26px, 5vw, 56px);
+            background: linear-gradient(to right, rgba(0,0,0,0.65), rgba(0,0,0,0.25) 70%, rgba(255,255,255,0.06));
+            border-right: 2px solid rgba(0,0,0,0.5);
+        }
+        #intro-cover .ic-stitch {
+            position: absolute; inset: clamp(14px, 3vw, 30px) clamp(14px, 3vw, 30px) clamp(14px, 3vw, 30px) calc(clamp(26px, 5vw, 56px) + clamp(10px, 2vw, 22px));
+            border: 2px dashed rgba(236, 196, 128, 0.55);
+            border-radius: 10px;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+        }
+        #intro-cover .ic-band {
+            position: absolute; top: 0; bottom: 0; right: 13%; width: clamp(12px, 2.2vw, 22px);
+            background: linear-gradient(to right, #1c1009, #3a2415 45%, #140b06);
+            box-shadow: -2px 0 6px rgba(0,0,0,0.5), 2px 0 6px rgba(0,0,0,0.5);
+        }
+        #intro-cover .ic-title { position: relative; text-align: center; padding: 0 clamp(20px, 6vw, 80px); margin-left: clamp(20px, 4vw, 50px); }
+        #intro-cover .ic-small {
+            font-family: 'Kalam', cursive; letter-spacing: 0.5em; font-size: clamp(12px, 2.4vw, 20px);
+            color: rgba(236, 196, 128, 0.85); text-shadow: 0 -1px 0 rgba(0,0,0,0.6);
+        }
+        #intro-cover .ic-big {
+            font-family: 'Kalam', cursive; font-weight: 700; line-height: 1.1;
+            font-size: clamp(38px, 9vw, 92px); margin: 10px 0;
+            background: linear-gradient(180deg, #fbe9b0 0%, #d9a944 45%, #8e6420 100%);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 2px 1px rgba(0,0,0,0.7)) drop-shadow(0 -1px 0 rgba(255,235,170,0.35));
+        }
+        #intro-cover .ic-line { width: min(60%, 360px); height: 2px; margin: 14px auto; background: linear-gradient(to right, transparent, rgba(236,196,128,0.8), transparent); }
+        #intro-cover .ic-year { font-family: 'Kalam', cursive; font-size: clamp(16px, 3vw, 26px); color: rgba(236, 196, 128, 0.8); letter-spacing: 0.3em; }
     </style>
 </head>
 <body>
@@ -602,6 +655,18 @@
     <div id="login-error"></div>
 </div>
 <div id="user-badge"><span id="user-name"></span><img id="user-photo" alt=""><button id="logout-btn" type="button">Wyloguj</button></div>
+
+<div id="intro-cover" aria-hidden="true">
+    <div class="ic-spine"></div>
+    <div class="ic-stitch"></div>
+    <div class="ic-band"></div>
+    <div class="ic-title">
+        <div class="ic-small">ORGANIZER</div>
+        <div class="ic-big">Cyfrowy Kołonotatnik</div>
+        <div class="ic-line"></div>
+        <div class="ic-year" id="ic-year"></div>
+    </div>
+</div>
 
 <div id="app-container">
     <div class="notebook-cover"></div>
@@ -2769,7 +2834,26 @@
         window.addEventListener('resize', onViewportChange);
         window.addEventListener('orientationchange', onViewportChange);
 
+        activeTab = 'kalendarz';
         renderApp();
+        playIntro();
+    }
+
+    // Skórzana okładka: ok. 2 s, potem otwiera się na zakładce Kalendarz
+    function playIntro() {
+        const el = document.getElementById('intro-cover');
+        if (!el) return;
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) { el.remove(); return; }
+        let opened = false;
+        const open = () => {
+            if (opened) return;
+            opened = true;
+            el.classList.add('opening');
+            setTimeout(() => el.remove(), 1500);
+        };
+        el.addEventListener('click', open);
+        setTimeout(open, 2000);
     }
 
     // ====== LOGOWANIE GOOGLE (Firebase Authentication) ======
@@ -2797,6 +2881,8 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+        const yearEl = document.getElementById('ic-year');
+        if (yearEl) yearEl.textContent = new Date().getFullYear();
         const loginScreen = document.getElementById('login-screen');
         const loginBtn = document.getElementById('google-login-btn');
         const errBox = document.getElementById('login-error');
