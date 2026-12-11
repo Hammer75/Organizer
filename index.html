@@ -1760,16 +1760,34 @@
             const rightEl = document.getElementById('sp-view-right');
 
             if (isDesktop()) {
-                const mid = Math.ceil(items.length / 2);
                 if (mobEl) mobEl.innerHTML = '';
-                if (leftEl) leftEl.innerHTML = head(false) + chips + addForm + status + (items.length ? itemsHtml(items.slice(0, mid)) : empty);
-                if (rightEl) rightEl.innerHTML = head(true) + (items.length > mid ? itemsHtml(items.slice(mid)) : `<div class="handwriting" style="color: rgba(0,0,0,0.35); text-align:center; margin-top:15px;">Ciąg dalszy listy.</div>`) + clearBtn;
+                // Wszystko najpierw na lewą stronę; to, co się nie mieści, przechodzi na prawą (balanceSpecialList)
+                if (leftEl) leftEl.innerHTML = head(false) + chips + addForm + status + (items.length ? `<div class="sp-left-items">${itemsHtml(items)}</div>` : empty);
+                if (rightEl) rightEl.innerHTML = head(true) + `<div class="sp-right-items"></div><div class="sp-right-empty handwriting" style="color: rgba(0,0,0,0.35); text-align:center; margin-top:15px;">Ciąg dalszy listy.</div>` + clearBtn;
+                balanceSpecialList();
+                requestAnimationFrame(balanceSpecialList);
             } else {
                 if (leftEl) leftEl.innerHTML = '';
                 if (rightEl) rightEl.innerHTML = '';
                 if (mobEl) mobEl.innerHTML = head(false) + chips + addForm + status + (items.length ? itemsHtml(items) : empty) + clearBtn;
             }
             return true;
+        }
+
+        // Przenosi z lewej strony na prawą te pozycje, które się już nie mieszczą
+        function balanceSpecialList() {
+            const page = document.getElementById('view-notatki-pc');
+            const leftWrap = document.querySelector('#sp-view-left .sp-left-items');
+            const rightWrap = document.querySelector('#sp-view-right .sp-right-items');
+            if (!page || !leftWrap || !rightWrap || page.clientHeight === 0) return;
+            // cofnij wcześniejsze przeniesienia (np. po zmianie rozmiaru okna)
+            while (rightWrap.firstChild) leftWrap.appendChild(rightWrap.firstChild);
+            let guard = 0;
+            while (page.scrollHeight > page.clientHeight + 1 && leftWrap.children.length > 1 && guard++ < 1000) {
+                rightWrap.insertBefore(leftWrap.lastElementChild, rightWrap.firstChild);
+            }
+            const empty = document.querySelector('#sp-view-right .sp-right-empty');
+            if (empty) empty.style.display = rightWrap.children.length ? 'none' : '';
         }
 
         function autoGrowTextarea(el) {
@@ -1819,7 +1837,7 @@
             if (!page || !input) return;
             const val = input.value.trim();
             if (!val) return;
-            page.items.push({ id: Date.now() + Math.floor(Math.random() * 1000), text: val, done: false });
+            page.items.unshift({ id: Date.now() + Math.floor(Math.random() * 1000), text: val, done: false });
             saveSpecialPages();
             renderApp();
             const inp = Array.from(document.querySelectorAll('.sp-item-input')).find(i => i.offsetParent !== null);
@@ -2677,6 +2695,8 @@
                     currentTasksPage = 0;
                     currentSchedulePage = 0;
                     renderApp();
+                } else if (openSpecialPageId && isDesktop() && activeTab === 'notatki') {
+                    balanceSpecialList();
                 }
             }, 120);
         }
